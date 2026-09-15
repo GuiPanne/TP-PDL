@@ -1,3 +1,9 @@
 # Environnement / secrets
 Docker/.env
+
+# IDE
 .idea/
+
+# .NET build artifacts
+bin/
+obj/

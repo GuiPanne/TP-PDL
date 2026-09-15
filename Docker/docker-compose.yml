@@ -19,8 +19,8 @@ services:
 
   backend:
     build:
-      context: ../Backend
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: Backend/Dockerfile
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
