@@ -5,7 +5,7 @@ Repo du sujet 7 : Plateforme d'organisation de tournois
 ## Stack technique
 
 - **Frontend** : React + TypeScript, bundlé avec Vite (`Frontend/`). Projet vide pour le moment (page d'accueil de base).
-- **Backend** : API .NET 10 en C#, architecture en couches **Controller → Service → Data** (`Api/`).
+- **Backend** : API .NET 10 en C#, architecture en couches **Controller → Service → Data** (`Backend/LaTournante.Api/`).
   - Accès aux données via **Entity Framework Core** (provider `Npgsql.EntityFrameworkCore.PostgreSQL`).
   - Documentation d'API via Swagger/OpenAPI (Swashbuckle), disponible en environnement `Development`.
 - **Base de données** : PostgreSQL 16 (image officielle `postgres:16` depuis Docker Hub).
@@ -28,7 +28,7 @@ Les ports et identifiants sont configurables via `Docker/.env` (voir `Docker/.en
 ## Démarrer chaque projet en local (sans Docker)
 
 - **Frontend** : `cd Frontend && npm install && npm run dev` (nécessite Node.js 20+).
-- **Backend** : `cd Api && dotnet run` (nécessite le SDK .NET 10). Adapter la chaîne de connexion dans `appsettings.Development.json` ou via variable d'environnement `ConnectionStrings__Default` pour pointer vers une base PostgreSQL locale ou celle lancée par Docker.
+- **Backend** : `cd Backend/LaTournante.Api && dotnet run` (nécessite le SDK .NET 10). Adapter la chaîne de connexion dans `appsettings.Development.json` ou via variable d'environnement `ConnectionStrings__Default` pour pointer vers une base PostgreSQL locale ou celle lancée par Docker.
 
 ## Besoins à faire plus tard
 
