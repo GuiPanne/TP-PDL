@@ -1,3 +1,6 @@
+# Environnement / secrets
+Docker/.env
+
 # IDE
 .idea/
 

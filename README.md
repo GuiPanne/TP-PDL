@@ -8,7 +8,22 @@ Repo du sujet 7 : Plateforme d'organisation de tournois
 - **Backend** : API .NET 10 en C#, architecture en couches **Controller → Service → Data** (`Api/`).
   - Accès aux données via **Entity Framework Core** (provider `Npgsql.EntityFrameworkCore.PostgreSQL`).
   - Documentation d'API via Swagger/OpenAPI (Swashbuckle), disponible en environnement `Development`.
-- **Base de données** : PostgreSQL.
+- **Base de données** : PostgreSQL 16 (image officielle `postgres:16` depuis Docker Hub).
+- **Orchestration** : Docker Compose (`Docker/docker-compose.yml`) qui lance les 3 services ensemble (`db`, `backend`, `frontend`), configurés via un fichier `.env`.
+
+## Démarrer le projet avec Docker
+
+```bash
+cd Docker
+cp .env.example .env   # à faire une seule fois, puis adapter les valeurs si besoin
+docker compose up --build
+```
+
+- Frontend : http://localhost:3000
+- Backend (Swagger) : http://localhost:5080/swagger
+- PostgreSQL : localhost:5432 (identifiants définis dans `.env`)
+
+Les ports et identifiants sont configurables via `Docker/.env` (voir `Docker/.env.example` pour le détail des variables). Ce fichier `.env` n'est pas versionné (cf. `.gitignore`).
 
 ## Démarrer chaque projet en local (sans Docker)
 
