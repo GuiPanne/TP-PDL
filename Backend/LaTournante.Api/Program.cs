@@ -12,6 +12,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 builder.Services.AddScoped<IHealthService, HealthService>();
+builder.Services.AddScoped<IOpenTournamentService, OpenTournamentService>();
 
 var app = builder.Build();
 
