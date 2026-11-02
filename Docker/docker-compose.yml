@@ -11,6 +11,7 @@ services:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+      - ../BDD/Create_BDD.sql:/docker-entrypoint-initdb.d/Create_BDD.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
