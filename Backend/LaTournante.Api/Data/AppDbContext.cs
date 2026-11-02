@@ -7,6 +7,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<TournamentStatus> TournamentStatuses => Set<TournamentStatus>();
+    public DbSet<TournamentParticipant> TournamentParticipants => Set<TournamentParticipant>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(status => status.Id).HasColumnName("id_statut");
             entity.Property(status => status.Label).HasColumnName("libelle");
             entity.Property(status => status.Description).HasColumnName("description");
+        });
+
+        modelBuilder.Entity<TournamentParticipant>(entity =>
+        {
+            entity.ToTable("participer");
+            entity.HasKey(participant => new { participant.TournamentId, participant.UserId });
+            entity.Property(participant => participant.TournamentId).HasColumnName("id_tournoi");
+            entity.Property(participant => participant.UserId).HasColumnName("id_utilisateur");
+            entity.Property(participant => participant.Seed).HasColumnName("seed");
+            entity.Property(participant => participant.FinalRank).HasColumnName("classement_final");
+            entity.HasOne(participant => participant.Tournament)
+                .WithMany(tournament => tournament.Participants)
+                .HasForeignKey(participant => participant.TournamentId);
         });
     }
 }
