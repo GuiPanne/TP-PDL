@@ -26,4 +26,21 @@ public sealed class OpenTournamentService(AppDbContext dbContext) : IOpenTournam
                 tournament.EndsAt))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<TournamentDetailsResponse?> GetPublicByIdAsync(int id, CancellationToken cancellationToken) =>
+        await dbContext.Tournaments
+            .AsNoTracking()
+            .Where(tournament => tournament.Id == id && tournament.Status.Label.ToLower() == "public")
+            .Select(tournament => new TournamentDetailsResponse(
+                tournament.Id,
+                tournament.Name,
+                tournament.Description,
+                tournament.StartsAt,
+                tournament.IsFinished,
+                tournament.PlayerCount,
+                tournament.HasGroups,
+                tournament.HasLosersBracket,
+                tournament.EndsAt,
+                tournament.Status.Label))
+            .SingleOrDefaultAsync(cancellationToken);
 }

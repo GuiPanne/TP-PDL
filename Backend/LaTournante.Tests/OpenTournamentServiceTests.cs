@@ -51,6 +51,33 @@ public sealed class OpenTournamentServiceTests
         Assert.DoesNotContain(result, item => item.Id == tournament.Id);
     }
 
+    [Fact]
+    public async Task GetPublicByIdAsync_ReturnsTournamentDetails()
+    {
+        var tournament = CreateTournament("Public", DateTime.UtcNow.AddDays(1));
+        tournament.Description = "Description du tournoi";
+        tournament.PlayerCount = 8;
+        await using var dbContext = CreateDbContext(tournament);
+
+        var result = await new OpenTournamentService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal(tournament.Name, result.Name);
+        Assert.Equal(tournament.Description, result.Description);
+        Assert.Equal(tournament.PlayerCount, result.PlayerCount);
+    }
+
+    [Fact]
+    public async Task GetPublicByIdAsync_ReturnsNullForPrivateTournament()
+    {
+        var tournament = CreateTournament("Privé", DateTime.UtcNow.AddDays(1));
+        await using var dbContext = CreateDbContext(tournament);
+
+        var result = await new OpenTournamentService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
     private static AppDbContext CreateDbContext(params Tournament[] tournaments)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
