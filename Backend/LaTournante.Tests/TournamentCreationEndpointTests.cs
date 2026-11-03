@@ -46,7 +46,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_AcceptsFrontContract_RecalculatesByesAndDefersMatches()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var payload = Payload(losers: true);
         var result = await Create(client, payload);
         Assert.Equal(6, result.QualifierCount);
@@ -90,7 +90,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_InvalidInputReturns400WithoutPartialCreation(string problem)
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var payload = Payload();
         switch (problem)
         {
@@ -128,7 +128,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_DescriptionOf100CharactersIsAccepted()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var payload = Payload();
         payload["description"] = new string('x', 100);
         Assert.Equal(100, (await Create(client, payload)).Description!.Length);
@@ -138,7 +138,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_MissingInitialStatusReturns409()
     {
         using var api = new TournamentApi(seedStatus: false);
-        using var client = api.Client();
+        using var client = api.AdminClient();
         using var response = await client.PostAsJsonAsync("/api/tournaments", Payload());
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -147,7 +147,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_DatabaseFailureRollsBackTournamentGroupsAndParticipants()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         using (var scope = api.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

@@ -27,7 +27,9 @@ Les ports et identifiants sont configurables via `Docker/.env` (voir `Docker/.en
 
 Dans Docker, le frontend est servi par nginx, qui relaie aussi les appels `/api/...` vers le backend (`Frontend/nginx.conf`) : le navigateur ne parle qu'à `http://localhost:3000`, il n'y a pas de CORS à gérer.
 
-La base est initialisée au premier démarrage avec `BDD/Create_BDD.sql`, `BDD/Insert_BDD.sql` (jeu de démonstration) puis `Backend/Sql/007_2_tournament_creation.sql`. Ces scripts ne sont rejoués que sur un volume vide : après les avoir modifiés, repartir de zéro avec `docker compose down -v` (efface les données).
+La base est initialisée au premier démarrage avec `BDD/Create_BDD.sql`, `BDD/Insert_BDD.sql` (jeu de démonstration), puis `Backend/Sql/007_2_tournament_creation.sql` et `Backend/Sql/008_auth.sql`. Le backend exige un secret de jetons de connexion : `JWT_KEY` dans `Docker/.env` (voir `Backend/Auth.md`, qui donne aussi les comptes de démonstration).
+
+Ces scripts ne sont rejoués que sur un volume vide : après les avoir modifiés, repartir de zéro avec `docker compose down -v` (efface les données).
 
 ## Démarrer chaque projet en local (sans Docker)
 

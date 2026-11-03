@@ -32,11 +32,11 @@ public sealed class TournamentCreationService(
         return TournamentResponseMapper.ForCreation(tournament, players);
     }
 
-    private async Task<Dictionary<int, TournamentPlayer>> LoadPlayersAsync(
+    private async Task<Dictionary<int, User>> LoadPlayersAsync(
         IReadOnlyList<int> playerIds,
         CancellationToken cancellationToken)
     {
-        var players = await dbContext.Set<TournamentPlayer>()
+        var players = await dbContext.Set<User>()
             .AsNoTracking()
             .Where(player => playerIds.Contains(player.Id))
             .ToDictionaryAsync(player => player.Id, cancellationToken);

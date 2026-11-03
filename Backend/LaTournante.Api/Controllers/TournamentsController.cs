@@ -1,5 +1,7 @@
+using LaTournante.Api.Domain;
 using LaTournante.Api.DTOs.Tournaments;
 using LaTournante.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LaTournante.Api.Controllers;
@@ -13,7 +15,10 @@ public sealed class TournamentsController(
     ITournamentGenerationService generationService) : ControllerBase
 {
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<CreatedTournamentResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CreatedTournamentResponse>> Create(
@@ -25,6 +30,7 @@ public sealed class TournamentsController(
     }
 
     [HttpPost("{id:int}/start")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<GeneratedTournamentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
@@ -35,6 +41,7 @@ public sealed class TournamentsController(
     }
 
     [HttpPost("{id:int}/bracket")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType<GeneratedTournamentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
