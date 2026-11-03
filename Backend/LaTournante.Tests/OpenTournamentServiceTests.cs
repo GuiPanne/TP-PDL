@@ -97,3 +97,57 @@ public sealed class OpenTournamentServiceTests
         Status = new TournamentStatus { Label = status }
     };
 }
+
+public sealed class UserTournamentServiceTests
+{
+    [Fact]
+    public async Task GetForUserAsync_ReturnsAllAssociatedTournamentsAndExcludesOthers()
+    {
+        var userId = 17;
+        var first = CreateTournament("Privé", DateTime.UtcNow.AddDays(-2));
+        var second = CreateTournament("Public", DateTime.UtcNow.AddDays(2));
+        var otherUsersTournament = CreateTournament("Public", DateTime.UtcNow.AddDays(1));
+        await using var dbContext = CreateDbContext(first, second, otherUsersTournament);
+        dbContext.TournamentParticipants.AddRange(
+            new TournamentParticipant { Tournament = first, UserId = userId },
+            new TournamentParticipant { Tournament = second, UserId = userId },
+            new TournamentParticipant { Tournament = otherUsersTournament, UserId = userId + 1 });
+        await dbContext.SaveChangesAsync();
+
+        var result = await new UserTournamentService(dbContext).GetForUserAsync(userId, CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.Contains(result, tournament => tournament.Id == first.Id);
+        Assert.Contains(result, tournament => tournament.Id == second.Id);
+        Assert.DoesNotContain(result, tournament => tournament.Id == otherUsersTournament.Id);
+    }
+
+    [Fact]
+    public async Task GetForUserAsync_ReturnsEmptyListWhenUserHasNoTournaments()
+    {
+        await using var dbContext = CreateDbContext();
+
+        var result = await new UserTournamentService(dbContext).GetForUserAsync(17, CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    private static AppDbContext CreateDbContext(params Tournament[] tournaments)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        var dbContext = new AppDbContext(options);
+        dbContext.Tournaments.AddRange(tournaments);
+        dbContext.SaveChanges();
+        return dbContext;
+    }
+
+    private static Tournament CreateTournament(string status, DateTime startsAt) => new()
+    {
+        Id = Random.Shared.Next(1, int.MaxValue),
+        Name = $"Tournoi {Guid.NewGuid():N}",
+        StartsAt = startsAt,
+        Status = new TournamentStatus { Label = status }
+    };
+}

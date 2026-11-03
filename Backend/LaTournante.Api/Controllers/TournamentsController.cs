@@ -6,7 +6,9 @@ namespace LaTournante.Api.Controllers;
 
 [ApiController]
 [Route("api/tournaments")]
-public sealed class TournamentsController(IOpenTournamentService tournamentService) : ControllerBase
+public sealed class TournamentsController(
+    IOpenTournamentService tournamentService,
+    IUserTournamentService userTournamentService) : ControllerBase
 {
     [HttpGet("open")]
     [ProducesResponseType<IReadOnlyList<OpenTournamentResponse>>(StatusCodes.Status200OK)]
@@ -21,4 +23,11 @@ public sealed class TournamentsController(IOpenTournamentService tournamentServi
         var tournament = await tournamentService.GetPublicByIdAsync(id, cancellationToken);
         return tournament is null ? NotFound() : Ok(tournament);
     }
+
+    [HttpGet("user/{userId:int}")]
+    [ProducesResponseType<IReadOnlyList<TournamentDetailsResponse>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TournamentDetailsResponse>>> GetForUser(
+        int userId,
+        CancellationToken cancellationToken) =>
+        Ok(await userTournamentService.GetForUserAsync(userId, cancellationToken));
 }

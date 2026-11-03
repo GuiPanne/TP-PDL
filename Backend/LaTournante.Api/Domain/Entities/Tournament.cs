@@ -13,4 +13,5 @@ public class Tournament
     public DateTime? EndsAt { get; set; }
     public int StatusId { get; set; }
     public TournamentStatus Status { get; set; } = null!;
+    public ICollection<TournamentParticipant> Participants { get; set; } = [];
 }
