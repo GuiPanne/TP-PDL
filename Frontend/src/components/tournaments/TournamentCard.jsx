@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { CATEGORY_PATTERNS, STATUS } from '../../lib/status'
-import { formatPlacesLeft, getFillPercent, getPlacesLeft, getStatus } from '../../lib/tournaments'
+import { CATEGORY_PATTERNS, DEFAULT_PATTERN, STATUS } from '../../lib/status'
+import { formatPlacesLeft, formatStart, getFillPercent, getPlacesLeft, getStatus } from '../../lib/tournaments'
 import Icon from '../ui/Icon'
 import ProgressBar from '../ui/ProgressBar'
 import StatusBadge from '../ui/StatusBadge'
 
 export default function TournamentCard({ tournament: t }) {
   const status = getStatus(t)
+  const placesLeft = getPlacesLeft(t)
 
   return (
     // `group` : au survol de la carte, ses enfants réagissent (bordure, flèche).
@@ -16,10 +17,12 @@ export default function TournamentCard({ tournament: t }) {
     >
       <div className="cut-l h-full bg-encre p-0.5 transition-colors group-hover:bg-rouge">
         <div className="cut-l-in flex h-full flex-col bg-white">
-          <div className="relative h-[150px]" style={CATEGORY_PATTERNS[t.category]}>
-            <span className="disp absolute top-0 left-0 bg-encre py-2 pr-[18px] pl-4 text-[19px] font-extrabold text-white">
-              {t.category}
-            </span>
+          <div className="relative h-[150px]" style={CATEGORY_PATTERNS[t.category] ?? DEFAULT_PATTERN}>
+            {t.category && (
+              <span className="disp absolute top-0 left-0 bg-encre py-2 pr-[18px] pl-4 text-[19px] font-extrabold text-white">
+                {t.category}
+              </span>
+            )}
             <StatusBadge status={status} className="absolute top-3.5 right-[30px] text-xs tracking-wide uppercase" />
           </div>
 
@@ -28,21 +31,31 @@ export default function TournamentCard({ tournament: t }) {
 
             <div className="flex flex-col gap-2 text-[15px] font-semibold text-gris-texte">
               <span className="inline-flex items-center gap-2.5">
-                <Icon name="calendar" size={18} /> {t.dateLabel}
+                <Icon name="calendar" size={18} /> {formatStart(t)}
               </span>
-              <span className="inline-flex items-center gap-2.5">
-                <Icon name="pin" size={18} /> {t.location}
-              </span>
+              {t.location && (
+                <span className="inline-flex items-center gap-2.5">
+                  <Icon name="pin" size={18} /> {t.location}
+                </span>
+              )}
             </div>
 
             <div className="mt-auto flex flex-col gap-[9px]">
-              <div className="flex items-baseline justify-between text-sm">
-                <strong className="font-extrabold">
-                  {t.registered} / {t.capacity} inscrits
+              {placesLeft === null ? (
+                <strong className="inline-flex items-center gap-2.5 text-sm font-extrabold">
+                  <Icon name="users" size={18} /> {t.capacity} joueurs
                 </strong>
-                <span className="font-bold text-gris-doux">{formatPlacesLeft(getPlacesLeft(t))}</span>
-              </div>
-              <ProgressBar percent={getFillPercent(t)} barClass={STATUS[status].bar} className="h-2.5" />
+              ) : (
+                <>
+                  <div className="flex items-baseline justify-between text-sm">
+                    <strong className="font-extrabold">
+                      {t.registered} / {t.capacity} inscrits
+                    </strong>
+                    <span className="font-bold text-gris-doux">{formatPlacesLeft(placesLeft)}</span>
+                  </div>
+                  <ProgressBar percent={getFillPercent(t)} barClass={STATUS[status].bar} className="h-2.5" />
+                </>
+              )}
             </div>
 
             <div className="flex items-center gap-[18px] border-t-2 border-sable pt-4">

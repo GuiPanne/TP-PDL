@@ -11,11 +11,11 @@ export default function CreatedBanner({ tournament, onCreateAnother }) {
       </span>
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
         <strong className="disp text-5xl leading-none font-black break-words">Tournoi créé !</strong>
-        <span className="text-base font-bold">« {tournament.name} » est prêt.</span>
+        <span className="text-base font-bold">« {tournament.title} » est prêt.</span>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button as={Link} to="/" variant="soft" className="h-[54px] px-6 text-2xl">
-          Voir les tournois
+        <Button as={Link} to={`/tournois/${tournament.id}`} variant="soft" className="h-[54px] px-6 text-2xl">
+          Voir le tournoi
         </Button>
         <Button type="button" onClick={onCreateAnother} className="h-[54px] px-6 text-2xl">
           <Icon name="plus" size={22} strokeWidth={3} /> En créer un autre

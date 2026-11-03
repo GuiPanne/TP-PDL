@@ -18,7 +18,7 @@ function Row({ icon, label, value }) {
 }
 
 /** Récapitulatif en direct à côté du formulaire, avec le bouton de création. */
-export default function SummaryPanel({ values, formId }) {
+export default function SummaryPanel({ values, formId, pending = false }) {
   const players = Number(values.playerCount)
   const bracket = getBracketInfo(values)
 
@@ -65,9 +65,14 @@ export default function SummaryPanel({ values, formId }) {
               )}
             </div>
 
-            <Button type="submit" form={formId} className="h-[66px] text-3xl font-black">
-              Créer le tournoi
-              <Icon name="arrowRight" size={26} strokeWidth={3} />
+            <Button
+              type="submit"
+              form={formId}
+              disabled={pending}
+              className="h-[66px] text-3xl font-black disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {pending ? 'Création…' : 'Créer le tournoi'}
+              {!pending && <Icon name="arrowRight" size={26} strokeWidth={3} />}
             </Button>
 
             <p className="border-t-2 border-sable pt-[18px] text-[13px] leading-normal font-semibold text-gris-doux">

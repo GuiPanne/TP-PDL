@@ -1,30 +1,45 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import FeaturedTournament from '../components/tournaments/FeaturedTournament'
 import Ticker from '../components/tournaments/Ticker'
 import TournamentCard from '../components/tournaments/TournamentCard'
 import TournamentFilters from '../components/tournaments/TournamentFilters'
 import Tag from '../components/ui/Tag'
-import { getFeaturedTournament, getListedTournaments, matchesSearch } from '../lib/tournaments'
+import { useAuth } from '../hooks/useAuth'
+import { useOpenTournaments } from '../hooks/useOpenTournaments'
+import { matchesSearch } from '../lib/tournaments'
 
-const featured = getFeaturedTournament()
-const allTournaments = getListedTournaments()
+const NO_TOURNAMENTS = []
+
+function Notice({ title, children, role }) {
+  return (
+    <div role={role} className="flex flex-col items-center gap-2 border-2 border-dashed border-encre bg-white px-6 py-14 text-center">
+      <h3 className="disp text-[40px] font-black">{title}</h3>
+      <p className="text-base font-semibold text-gris-texte">{children}</p>
+    </div>
+  )
+}
 
 export default function TournamentsPage() {
+  const { data, loading, error } = useOpenTournaments()
+  const { isAuthenticated } = useAuth()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('Toutes')
 
+  const tournaments = data ?? NO_TOURNAMENTS
+  // Le tournoi à la une est le prochain à démarrer (l'API les trie par date de début).
+  const [featured, ...others] = tournaments
+  const categories = useMemo(() => [...new Set(others.map((t) => t.category).filter(Boolean))], [others])
+
   const visible = useMemo(
-    () =>
-      allTournaments.filter(
-        (t) => (category === 'Toutes' || t.category === category) && matchesSearch(t, query),
-      ),
-    [category, query],
+    () => others.filter((t) => (category === 'Toutes' || t.category === category) && matchesSearch(t, query)),
+    [others, category, query],
   )
 
   return (
     <>
-      <Ticker />
-      <FeaturedTournament tournament={featured} />
+      <Ticker tournaments={tournaments} />
+      {featured && <FeaturedTournament tournament={featured} />}
 
       <section
         aria-labelledby="titre-liste"
@@ -38,28 +53,44 @@ export default function TournamentsPage() {
             </h2>
           </div>
           <span className="disp cut-m bg-encre px-6 py-2.5 text-2xl font-black text-white">
-            {visible.length} {visible.length > 1 ? 'tournois' : 'tournoi'}
+            {tournaments.length} {tournaments.length > 1 ? 'tournois' : 'tournoi'}
           </span>
         </div>
 
-        <TournamentFilters
-          query={query}
-          onQueryChange={setQuery}
-          category={category}
-          onCategoryChange={setCategory}
-        />
+        {loading && <Notice title="Chargement…" role="status">Récupération des tournois ouverts.</Notice>}
+        {error && <Notice title="Tournois indisponibles" role="alert">{error.message}</Notice>}
 
-        <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-x-[30px] gap-y-[34px] pr-2">
-          {visible.map((t) => (
-            <TournamentCard key={t.id} tournament={t} />
-          ))}
-        </div>
+        {!loading && !error && tournaments.length === 0 && (
+          <Notice title="Aucun tournoi ouvert" role="status">
+            Aucun tournoi n'accepte d'inscriptions pour le moment.{' '}
+            {isAuthenticated && (
+              <Link to="/tournois/nouveau" className="font-extrabold text-rouge-profond underline">
+                Créer un tournoi
+              </Link>
+            )}
+          </Notice>
+        )}
 
-        {visible.length === 0 && (
-          <div className="flex flex-col items-center gap-2 border-2 border-dashed border-encre bg-white px-6 py-14 text-center">
-            <h3 className="disp text-[40px] font-black">Aucun tournoi ne correspond</h3>
-            <p className="text-base font-semibold text-gris-texte">Essaie un autre mot-clé ou une autre catégorie.</p>
-          </div>
+        {others.length > 0 && (
+          <>
+            <TournamentFilters
+              query={query}
+              onQueryChange={setQuery}
+              categories={categories}
+              category={category}
+              onCategoryChange={setCategory}
+            />
+
+            <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-x-[30px] gap-y-[34px] pr-2">
+              {visible.map((t) => (
+                <TournamentCard key={t.id} tournament={t} />
+              ))}
+            </div>
+
+            {visible.length === 0 && (
+              <Notice title="Aucun tournoi ne correspond">Essaie un autre mot-clé ou une autre catégorie.</Notice>
+            )}
+          </>
         )}
       </section>
     </>
