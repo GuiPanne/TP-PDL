@@ -5,7 +5,7 @@ import StatusBadge from '../ui/StatusBadge'
 import Tag from '../ui/Tag'
 import Trophy from '../ui/Trophy'
 
-const STATUS_LABELS = { open: 'Inscriptions ouvertes', soon: 'Bientôt complet', full: 'Complet' }
+const STATUS_LABELS = { open: 'Inscriptions ouvertes', soon: 'Bientôt complet', full: 'Complet', running: 'Tournoi en cours', finished: 'Tournoi terminé' }
 
 /** Bandeau sombre en haut de la page d'un tournoi. */
 export default function TournamentHero({ tournament: t, status }) {
