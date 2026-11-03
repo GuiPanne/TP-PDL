@@ -28,6 +28,13 @@ const PATHS = {
   arrowLeft: <path d="M20 12H4M11 5l-7 7 7 7" />,
   chevronDown: <path d="M5 9l7 7 7-7" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  plus: <path d="M12 4v16M4 12h16" />,
+  users: (
+    <>
+      <circle cx="9" cy="8.5" r="3.5" />
+      <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5.3a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.7 3.5 2.5 3.5 5.6" />
+    </>
+  ),
 }
 
 export default function Icon({ name, size = 20, strokeWidth = 2.4, className }) {
