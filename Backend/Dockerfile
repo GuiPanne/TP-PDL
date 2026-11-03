@@ -3,6 +3,7 @@ WORKDIR /src
 
 COPY LaTournante.sln ./
 COPY LaTournante.Api/LaTournante.Api.csproj LaTournante.Api/
+COPY LaTournante.Tests/LaTournante.Tests.csproj LaTournante.Tests/
 RUN dotnet restore LaTournante.sln
 
 COPY LaTournante.Api/ LaTournante.Api/

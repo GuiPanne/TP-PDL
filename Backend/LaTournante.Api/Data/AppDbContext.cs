@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        TournamentCreationModel.Configure(modelBuilder);
         modelBuilder.Entity<Tournament>(entity =>
         {
             entity.ToTable("tournoi");

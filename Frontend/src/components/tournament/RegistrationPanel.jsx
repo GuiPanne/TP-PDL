@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { formatDayTime } from '../../lib/dates'
 import { getFillPercent, getPlacesLeft, getStatus, placesLeftUnit } from '../../lib/tournaments'
 import Button from '../ui/Button'
 import Icon from '../ui/Icon'
@@ -17,7 +19,7 @@ const BURST = Array.from({ length: 10 }, (_, i) => {
   }
 })
 
-function Confirmation({ place, capacity }) {
+function Confirmation({ detail }) {
   return (
     <div className="cut-m relative flex animate-pop items-center gap-3.5 bg-sarcelle py-[18px] pr-5 pl-[22px] text-white">
       {BURST.map((b, i) => (
@@ -32,19 +34,23 @@ function Confirmation({ place, capacity }) {
       </span>
       <div className="relative flex flex-col">
         <strong className="disp text-3xl leading-none font-black">Tu es inscrit·e !</strong>
-        <span className="text-sm font-bold">Place n° {place} sur {capacity}</span>
+        <span className="text-sm font-bold">{detail}</span>
       </div>
     </div>
   )
 }
 
-/** Bloc d'inscription : places restantes, jauge, bouton. */
+/**
+ * Bloc d'inscription : places, jauge (si le nombre d'inscrits est connu), bouton.
+ * `closed` : le tournoi est lancé, on ne peut plus s'inscrire.
+ */
 export default function RegistrationPanel({ tournament: t, isRegistered, onRegister, onUnregister, closed = false }) {
   const extra = isRegistered ? 1 : 0
   const left = getPlacesLeft(t, extra)
   const status = getStatus(t)
   const isFull = status === 'full' && !isRegistered
   const isUnavailable = isFull || (closed && !isRegistered)
+  const deadline = t.registrationDeadline ?? t.startsAt
 
   return (
     <aside id="inscription" aria-label="Inscription" className="max-w-[430px] min-w-0 flex-[1_1_340px] pr-2.5">
@@ -57,25 +63,31 @@ export default function RegistrationPanel({ tournament: t, isRegistered, onRegis
             </div>
 
             <div className="flex items-baseline gap-3">
-              <span className="disp text-[104px] leading-[0.85] font-black">{left}</span>
-              <span className="text-lg font-extrabold text-gris-texte">{placesLeftUnit(left)}</span>
+              <span className="disp text-[104px] leading-[0.85] font-black">{left ?? t.capacity}</span>
+              <span className="text-lg font-extrabold text-gris-texte">
+                {left === null ? (t.capacity > 1 ? 'places au total' : 'place au total') : placesLeftUnit(left)}
+              </span>
             </div>
 
-            <div className="flex flex-col gap-2.5">
-              <strong className="text-[15px] font-extrabold">
-                {t.registered + extra} / {t.capacity} inscrits
-              </strong>
-              <ProgressBar percent={getFillPercent(t, extra)} className="h-3" />
-            </div>
+            {left !== null && (
+              <div className="flex flex-col gap-2.5">
+                <strong className="text-[15px] font-extrabold">
+                  {t.registered + extra} / {t.capacity} inscrits
+                </strong>
+                <ProgressBar percent={getFillPercent(t, extra)} className="h-3" />
+              </div>
+            )}
 
-            <div className="flex items-center gap-3 bg-sable px-4 py-3.5 text-[15px] font-bold">
-              <Icon name="clock" size={22} className="flex-none" />
-              Clôture le {t.registrationDeadlineLabel}
-            </div>
+            {deadline && (
+              <div className="flex items-center gap-3 bg-sable px-4 py-3.5 text-[15px] font-bold">
+                <Icon name="clock" size={22} className="flex-none" />
+                {t.registrationDeadline ? 'Clôture le' : 'Début le'} {formatDayTime(deadline)}
+              </div>
+            )}
 
             {isRegistered ? (
               <div className="flex flex-col gap-3.5">
-                <Confirmation place={t.registered + 1} capacity={t.capacity} />
+                <Confirmation detail={left === null ? `Tournoi de ${t.capacity} joueurs` : `Place n° ${t.registered + 1} sur ${t.capacity}`} />
                 <Button variant="soft" onClick={onUnregister} className="h-[54px] text-[22px]">
                   Annuler mon inscription
                 </Button>
@@ -92,16 +104,12 @@ export default function RegistrationPanel({ tournament: t, isRegistered, onRegis
                 </Button>
                 <p className="text-center text-sm leading-normal font-semibold text-gris-texte">
                   Tu dois être connecté·e pour valider ton inscription.{' '}
-                  <a href="#" className="font-extrabold text-rouge-profond underline">
+                  <Link to="/connexion" className="font-extrabold text-rouge-profond underline">
                     Connexion
-                  </a>
+                  </Link>
                 </p>
               </div>
             )}
-
-            <p className="border-t-2 border-sable pt-[18px] text-[13px] leading-normal font-semibold text-gris-doux">
-              Tu peux annuler ton inscription jusqu'au {t.cancellationDeadlineLabel}.
-            </p>
           </div>
         </div>
       </div>

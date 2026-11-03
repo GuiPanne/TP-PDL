@@ -11,7 +11,10 @@ services:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+      # Exécutés dans l'ordre alphabétique, uniquement à la première création du volume :
+      # schéma (Create_BDD), jeu de démonstration (Insert_BDD), puis ajouts de la tâche 7.2 (Update_...).
       - ../BDD:/docker-entrypoint-initdb.d
+      - ../Backend/Sql/007_2_tournament_creation.sql:/docker-entrypoint-initdb.d/Update_007_2_tournament_creation.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s

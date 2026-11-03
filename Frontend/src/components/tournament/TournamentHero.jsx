@@ -5,7 +5,13 @@ import StatusBadge from '../ui/StatusBadge'
 import Tag from '../ui/Tag'
 import Trophy from '../ui/Trophy'
 
-const STATUS_LABELS = { open: 'Inscriptions ouvertes', soon: 'Bientôt complet', full: 'Complet', running: 'Tournoi en cours', finished: 'Tournoi terminé' }
+const STATUS_LABELS = {
+  open: 'Inscriptions ouvertes',
+  soon: 'Bientôt complet',
+  full: 'Complet',
+  running: 'Tournoi en cours',
+  finished: 'Tournoi terminé',
+}
 
 /** Bandeau sombre en haut de la page d'un tournoi. */
 export default function TournamentHero({ tournament: t, status }) {
@@ -23,15 +29,13 @@ export default function TournamentHero({ tournament: t, status }) {
 
         <div className="relative flex min-w-0 flex-[1_1_480px] flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2.5">
-            <Tag tone="verre" className="px-4 py-[7px] text-lg">{t.category}</Tag>
+            {t.category && <Tag tone="verre" className="px-4 py-[7px] text-lg">{t.category}</Tag>}
             <StatusBadge status={status} label={STATUS_LABELS[status]} pulse={status === 'open'} />
           </div>
 
-          <h1 className="disp text-[clamp(64px,8.6vw,136px)] leading-[0.82] font-black">
-            {t.title} {t.highlight && <span className="text-rouge-clair">{t.highlight}</span>}
-          </h1>
+          <h1 className="disp text-[clamp(64px,8.6vw,136px)] leading-[0.82] font-black break-words">{t.title}</h1>
 
-          <p className="max-w-[500px] text-[19px] leading-[1.55] text-[#f1e8e6]">{t.summary}</p>
+          {t.description && <p className="max-w-[500px] text-[19px] leading-[1.55] text-[#f1e8e6]">{t.description}</p>}
         </div>
 
         <div className="relative min-w-[300px] flex-[0_1_440px]">

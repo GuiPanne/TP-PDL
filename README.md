@@ -15,7 +15,7 @@ Repo du sujet 7 : Plateforme d'organisation de tournois
 
 ```bash
 cd Docker
-cp .env.example .env   # à faire une seule fois, puis adapter les valeurs si besoin
+cp .env.exemple .env   # à faire une seule fois, puis adapter les valeurs si besoin
 docker compose up --build
 ```
 
@@ -23,11 +23,15 @@ docker compose up --build
 - Backend (Swagger) : http://localhost:5080/swagger
 - PostgreSQL : localhost:5432 (identifiants définis dans `.env`)
 
-Les ports et identifiants sont configurables via `Docker/.env` (voir `Docker/.env.example` pour le détail des variables). Ce fichier `.env` n'est pas versionné (cf. `.gitignore`).
+Les ports et identifiants sont configurables via `Docker/.env` (voir `Docker/.env.exemple` pour le détail des variables). Ce fichier `.env` n'est pas versionné (cf. `.gitignore`).
+
+Dans Docker, le frontend est servi par nginx, qui relaie aussi les appels `/api/...` vers le backend (`Frontend/nginx.conf`) : le navigateur ne parle qu'à `http://localhost:3000`, il n'y a pas de CORS à gérer.
+
+La base est initialisée au premier démarrage avec `BDD/Create_BDD.sql`, `BDD/Insert_BDD.sql` (jeu de démonstration) puis `Backend/Sql/007_2_tournament_creation.sql`. Ces scripts ne sont rejoués que sur un volume vide : après les avoir modifiés, repartir de zéro avec `docker compose down -v` (efface les données).
 
 ## Démarrer chaque projet en local (sans Docker)
 
-- **Frontend** : `cd Frontend && npm install && npm run dev` (nécessite Node.js 20+).
+- **Frontend** : `cd Frontend && npm install && npm run dev` (nécessite Node.js 20+). Les appels `/api` sont relayés par Vite vers `http://localhost:5080` (le backend).
 - **Backend** : `cd Backend/LaTournante.Api && dotnet run` (nécessite le SDK .NET 10). Adapter la chaîne de connexion dans `appsettings.Development.json` ou via variable d'environnement `ConnectionStrings__Default` pour pointer vers une base PostgreSQL locale ou celle lancée par Docker.
 
 ## Besoins à faire plus tard
