@@ -17,6 +17,7 @@ builder.Services.AddScoped<IUserTournamentService, UserTournamentService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TournamentDrawBuilder>();
 builder.Services.AddScoped<ITournamentCreationService, TournamentCreationService>();
+builder.Services.AddScoped<ITournamentGenerationService, TournamentGenerationService>();
 
 var app = builder.Build();
 

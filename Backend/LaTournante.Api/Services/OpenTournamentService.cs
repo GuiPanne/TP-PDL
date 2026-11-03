@@ -14,6 +14,7 @@ public sealed class OpenTournamentService(AppDbContext dbContext) : IOpenTournam
             .AsNoTracking()
             .Where(tournament =>
                 tournament.IsPublic &&
+                tournament.Status.Label.ToLower() == "inscriptions ouvertes" &&
                 (!tournament.StartsAt.HasValue || tournament.StartsAt.Value >= now))
             .OrderBy(tournament => tournament.StartsAt ?? DateTime.MaxValue)
             .ThenBy(tournament => tournament.Name)
