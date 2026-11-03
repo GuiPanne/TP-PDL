@@ -14,6 +14,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IHealthService, HealthService>();
 builder.Services.AddScoped<IOpenTournamentService, OpenTournamentService>();
 builder.Services.AddScoped<IUserTournamentService, UserTournamentService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<TournamentDrawBuilder>();
+builder.Services.AddScoped<ITournamentCreationService, TournamentCreationService>();
 
 var app = builder.Build();
 
@@ -28,3 +31,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
