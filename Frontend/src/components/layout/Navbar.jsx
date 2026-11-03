@@ -1,4 +1,4 @@
-import { NavLink, useMatch } from 'react-router-dom'
+import { Link, NavLink, useMatch } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { cx } from '../../lib/cx'
 import Button from '../ui/Button'
@@ -8,7 +8,7 @@ import Tag from '../ui/Tag'
 const LINK = 'disp cut-s px-[22px] py-3 text-xl font-extrabold transition duration-200'
 
 export default function Navbar() {
-  const { user, isAuthenticated, login, logout } = useAuth()
+  const { user, isAuthenticated, logout } = useAuth()
   const isCreating = useMatch('/tournois/nouveau') !== null
 
   return (
@@ -48,11 +48,10 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              {/* Connexion factice : identifie directement l'administrateur. */}
-              <Button type="button" variant="soft" onClick={login} className="px-[26px] py-[13px] text-xl">
+              <Button as={Link} to="/connexion" variant="soft" className="px-[26px] py-[13px] text-xl">
                 Connexion
               </Button>
-              <Button as="a" href="#" className="px-7 py-[13px] text-xl">
+              <Button as={Link} to="/inscription" className="px-7 py-[13px] text-xl">
                 Inscription
               </Button>
             </>
