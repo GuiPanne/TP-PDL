@@ -15,9 +15,11 @@ export const PLAYER_NAMES = [
   'Orion', 'Tidalwave', 'Vexa', 'Bolt', 'Cinder', 'Pixel',
 ]
 
+// `apiId` : identifiant du tournoi côté API (utilisé pour le déroulé). À retirer quand la liste viendra de l'API.
 export const tournaments = [
   {
     id: 'coupe-hiver-1v1',
+    apiId: 1,
     title: "Coupe d'hiver",
     highlight: '1v1',
     featured: true,
@@ -43,6 +45,7 @@ export const tournaments = [
   },
   {
     id: 'open-echecs-blitz',
+    apiId: 2,
     title: 'Open Échecs Blitz',
     category: 'Jeux de plateau',
     summary: 'Un open en cadence rapide, pour jouer beaucoup de parties dans l’après-midi.',
@@ -66,6 +69,7 @@ export const tournaments = [
   },
   {
     id: 'arcade-clash-1v1',
+    apiId: 3,
     title: 'Arcade Clash 1v1',
     category: 'E-sport',
     summary: "Des duels d'arcade en ligne, rapides et nerveux.",
@@ -89,6 +93,7 @@ export const tournaments = [
   },
   {
     id: 'padel-open-simple',
+    apiId: 4,
     title: 'Padel Open Simple',
     category: 'Sport',
     summary: 'Un tournoi de padel en simple, sur les terrains de Marseille.',
@@ -112,6 +117,7 @@ export const tournaments = [
   },
   {
     id: 'draft-royale',
+    apiId: 5,
     title: 'Draft Royale',
     category: 'Cartes',
     summary: 'Compose ton deck au fil de la draft, puis affronte tout le monde.',
@@ -135,6 +141,7 @@ export const tournaments = [
   },
   {
     id: 'time-attack-karting',
+    apiId: 6,
     title: 'Time Attack Karting',
     category: 'E-sport',
     summary: 'Le meilleur chrono gagne. Qualifications puis finale en ligne.',
@@ -158,6 +165,7 @@ export const tournaments = [
   },
   {
     id: 'tennis-de-table-open',
+    apiId: 7,
     title: 'Tennis de table Open',
     category: 'Sport',
     summary: 'Un open de ping-pong à Bordeaux, du matin au soir.',

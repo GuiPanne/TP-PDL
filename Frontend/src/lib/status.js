@@ -3,6 +3,8 @@ export const STATUS = {
   open: { label: 'Ouvert', dot: 'bg-sarcelle', bar: 'bg-rouge' },
   soon: { label: 'Bientôt complet', dot: 'bg-[#e08a00]', bar: 'bg-rouge' },
   full: { label: 'Complet', dot: 'bg-gris-doux', bar: 'bg-encre' },
+  running: { label: 'En cours', dot: 'bg-rouge', bar: 'bg-encre' },
+  finished: { label: 'Terminé', dot: 'bg-gris-doux', bar: 'bg-encre' },
 }
 
 // Motif de fond de chaque catégorie (bandeau en haut des cartes).

@@ -39,11 +39,12 @@ function Confirmation({ place, capacity }) {
 }
 
 /** Bloc d'inscription : places restantes, jauge, bouton. */
-export default function RegistrationPanel({ tournament: t, isRegistered, onRegister, onUnregister }) {
+export default function RegistrationPanel({ tournament: t, isRegistered, onRegister, onUnregister, closed = false }) {
   const extra = isRegistered ? 1 : 0
   const left = getPlacesLeft(t, extra)
   const status = getStatus(t)
   const isFull = status === 'full' && !isRegistered
+  const isUnavailable = isFull || (closed && !isRegistered)
 
   return (
     <aside id="inscription" aria-label="Inscription" className="max-w-[430px] min-w-0 flex-[1_1_340px] pr-2.5">
@@ -83,11 +84,11 @@ export default function RegistrationPanel({ tournament: t, isRegistered, onRegis
               <div className="flex flex-col gap-3.5">
                 <Button
                   onClick={onRegister}
-                  disabled={isFull}
+                  disabled={isUnavailable}
                   className="h-[66px] text-3xl font-black disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isFull ? 'Tournoi complet' : "S'inscrire au tournoi"}
-                  {!isFull && <Icon name="arrowRight" size={26} strokeWidth={3} />}
+                  {closed ? 'Inscriptions closes' : isFull ? 'Tournoi complet' : "S'inscrire au tournoi"}
+                  {!isUnavailable && <Icon name="arrowRight" size={26} strokeWidth={3} />}
                 </Button>
                 <p className="text-center text-sm leading-normal font-semibold text-gris-texte">
                   Tu dois être connecté·e pour valider ton inscription.{' '}
