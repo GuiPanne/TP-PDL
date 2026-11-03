@@ -2,20 +2,25 @@
 // en dev c'est le proxy de Vite qui les relaie, sinon on peut fixer VITE_API_URL.
 const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
+/** `status` : code HTTP (0 si le serveur est injoignable). `fieldErrors` : { champ: [messages] } d'un 400 de validation. */
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, fieldErrors = {}) {
     super(message)
     this.status = status
+    this.fieldErrors = fieldErrors
   }
 }
 
-async function readErrorMessage(response) {
+/** Lit le message d'une réponse en erreur : ProblemDetails / ValidationProblemDetails d'ASP.NET, sinon un texte par défaut. */
+async function readError(response) {
   const fallback = response.status >= 500 ? 'Le serveur est indisponible ou a rencontré une erreur.' : `Erreur ${response.status}`
   try {
     const problem = await response.json()
-    return problem.detail ?? problem.title ?? fallback
+    const fieldErrors = problem.errors ?? {}
+    const firstFieldError = Object.values(fieldErrors).flat()[0]
+    return new ApiError(response.status, firstFieldError ?? problem.detail ?? problem.title ?? fallback, fieldErrors)
   } catch {
-    return fallback
+    return new ApiError(response.status, fallback)
   }
 }
 
@@ -34,6 +39,6 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
     throw new ApiError(0, 'Impossible de joindre le serveur.')
   }
 
-  if (!response.ok) throw new ApiError(response.status, await readErrorMessage(response))
+  if (!response.ok) throw await readError(response)
   return response.status === 204 ? null : response.json()
 }

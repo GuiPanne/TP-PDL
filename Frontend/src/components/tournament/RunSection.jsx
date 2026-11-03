@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { getStatus, isStarted } from '../../lib/tournaments'
 import Button from '../ui/Button'
 import Dialog from '../ui/Dialog'
 import Icon from '../ui/Icon'
@@ -28,15 +29,19 @@ function Champion({ champion }) {
 
 /**
  * Déroulé du tournoi : poules, tableau et loser bracket, tels que le backend les renvoie.
- * L'administrateur peut lancer le tournoi puis cliquer sur un match prêt pour désigner son vainqueur.
+ * L'administrateur lance le tournoi, génère le tableau après les poules, puis clique sur un match prêt
+ * pour désigner son vainqueur.
  */
-export default function RunSection({ run, isAdmin }) {
-  const { view, loadState, error, pending, actionError, clearActionError, start, setWinner } = run
+export default function RunSection({ tournament, run, isAdmin }) {
+  const { view, loadState, error, pending, actionError, clearActionError, start, generateBracket, setWinner } = run
   const [selectedId, setSelectedId] = useState(null)
   const [confirmingStart, setConfirmingStart] = useState(false)
 
+  const started = isStarted(tournament)
+  const status = getStatus(tournament)
   const selected = selectedId === null ? null : (view?.matchesById.get(selectedId) ?? null)
-  const canPick = isAdmin && view?.started && !view.finished
+  const canPick = isAdmin && started && !view?.finished
+  const canGenerateBracket = isAdmin && view?.groupStageDone && view.winners.length === 0 && !view.finished
 
   const closeDialogs = () => {
     setSelectedId(null)
@@ -50,20 +55,14 @@ export default function RunSection({ run, isAdmin }) {
     if (await start()) closeDialogs()
   }
 
-  let aside = null
-  if (view) {
-    const label = view.finished ? 'Terminé' : view.started ? 'En cours' : 'Pas commencé'
-    aside = <Tag tone={view.started && !view.finished ? 'rouge' : 'or'} className="px-[18px] py-2 text-[19px]">{label}</Tag>
-  }
+  const label = status === 'finished' ? 'Terminé' : started ? 'En cours' : 'Pas commencé'
+  const aside = <Tag tone={status === 'running' ? 'rouge' : 'or'} className="px-[18px] py-2 text-[19px]">{label}</Tag>
 
   return (
     <section id="deroule" aria-labelledby="h-deroule" className="flex flex-col gap-[22px]">
-      <SectionTitle number="04" id="h-deroule" aside={aside}>Déroulé</SectionTitle>
+      <SectionTitle number="03" id="h-deroule" aside={aside}>Déroulé</SectionTitle>
 
-      {loadState === 'loading' && <Notice role="status">Chargement du déroulé…</Notice>}
-      {loadState === 'error' && <Notice role="alert">{error}</Notice>}
-
-      {loadState === 'ready' && !view.started && (
+      {!started && (
         <div className="flex flex-col items-start gap-4 border-2 border-encre bg-white p-8">
           <p className="max-w-[560px] text-lg leading-[1.65] font-medium text-gris-texte">
             Le tournoi n'a pas encore commencé. Les poules et le tableau apparaîtront ici dès son lancement.
@@ -77,7 +76,11 @@ export default function RunSection({ run, isAdmin }) {
         </div>
       )}
 
-      {loadState === 'ready' && view.started && (
+      {started && loadState === 'loading' && <Notice role="status">Chargement du déroulé…</Notice>}
+      {started && loadState === 'error' && <Notice role="alert">{error}</Notice>}
+      {started && loadState === 'ready' && view.isEmpty && <Notice role="status">Aucun match pour l'instant.</Notice>}
+
+      {started && loadState === 'ready' && !view.isEmpty && (
         <div className="flex flex-col gap-10">
           {view.finished && view.champion && <Champion champion={view.champion} />}
 
@@ -95,6 +98,22 @@ export default function RunSection({ run, isAdmin }) {
               </p>
             )}
           </div>
+
+          {canGenerateBracket && (
+            <div className="flex flex-col items-start gap-3 border-2 border-encre bg-white p-6">
+              <p className="text-base leading-normal font-semibold text-gris-texte">
+                Tous les matchs de poule sont joués : le tableau peut être généré à partir du classement.
+              </p>
+              {actionError && (
+                <p role="alert" className="text-sm font-bold text-rouge-profond">
+                  {actionError}
+                </p>
+              )}
+              <Button type="button" onClick={generateBracket} disabled={pending} className="h-[54px] px-6 text-2xl disabled:cursor-not-allowed disabled:opacity-50">
+                {pending ? 'Génération…' : 'Générer le tableau'}
+              </Button>
+            </div>
+          )}
 
           {view.groups.length > 0 && <GroupsView groups={view.groups} onSelect={canPick ? setSelectedId : undefined} />}
           {view.winners.length > 0 && (

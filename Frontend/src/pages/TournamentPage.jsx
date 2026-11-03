@@ -4,19 +4,20 @@ import FactCards from '../components/tournament/FactCards'
 import PlayersSection from '../components/tournament/PlayersSection'
 import RegistrationPanel from '../components/tournament/RegistrationPanel'
 import RunSection from '../components/tournament/RunSection'
-import RulesSection from '../components/tournament/RulesSection'
 import SectionNav from '../components/tournament/SectionNav'
 import TournamentHero from '../components/tournament/TournamentHero'
 import Button from '../components/ui/Button'
 import { useAuth } from '../hooks/useAuth'
 import { useRegistration } from '../hooks/useRegistration'
+import { useTournament } from '../hooks/useTournament'
 import { useTournamentRun } from '../hooks/useTournamentRun'
-import { getStatus, getTournamentById } from '../lib/tournaments'
+import { getStatus, isStarted } from '../lib/tournaments'
 
-function NotFound() {
+function Message({ title, children }) {
   return (
     <div className="mx-auto flex max-w-[1280px] flex-col items-start gap-6 px-10 py-20">
-      <h1 className="disp text-7xl font-black">Tournoi introuvable</h1>
+      <h1 className="disp text-7xl font-black">{title}</h1>
+      {children && <p className="text-lg font-semibold text-gris-texte">{children}</p>}
       <Button as={Link} to="/" className="px-[34px] py-4 text-[26px] font-black">
         Retour aux tournois
       </Button>
@@ -26,15 +27,16 @@ function NotFound() {
 
 export default function TournamentPage() {
   const { id } = useParams()
+  const { data: tournament, loading, error, reload } = useTournament(id)
   const { isRegistered, register, unregister } = useRegistration()
   const { user } = useAuth()
-  const tournament = getTournamentById(id)
-  const run = useTournamentRun(tournament?.apiId)
+  const run = useTournamentRun(tournament, reload)
 
-  if (!tournament) return <NotFound />
-
-  // Une fois lancé, le tournoi n'a plus de places à vendre : son statut remplace celui des inscriptions.
-  const runStatus = run.view?.started ? (run.view.finished ? 'finished' : 'running') : null
+  if (!tournament) {
+    if (loading) return <Message title="Chargement…" />
+    if (error?.status === 404) return <Message title="Tournoi introuvable" />
+    return <Message title="Tournoi indisponible">{error?.message}</Message>
+  }
 
   return (
     <>
@@ -42,7 +44,7 @@ export default function TournamentPage() {
         aria-label="Présentation du tournoi"
         className="mx-auto flex w-full max-w-[1280px] flex-col gap-3.5 px-10"
       >
-        <TournamentHero tournament={tournament} status={runStatus ?? getStatus(tournament)} />
+        <TournamentHero tournament={tournament} status={getStatus(tournament)} />
         <FactCards tournament={tournament} />
       </section>
 
@@ -50,9 +52,8 @@ export default function TournamentPage() {
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-[72px]">
           <SectionNav />
           <AboutSection tournament={tournament} />
-          <RulesSection />
           <PlayersSection tournament={tournament} isRegistered={isRegistered} />
-          <RunSection run={run} isAdmin={Boolean(user?.isAdmin)} />
+          <RunSection tournament={tournament} run={run} isAdmin={Boolean(user?.isAdmin)} />
         </div>
 
         <RegistrationPanel
@@ -60,7 +61,7 @@ export default function TournamentPage() {
           isRegistered={isRegistered}
           onRegister={register}
           onUnregister={unregister}
-          closed={runStatus !== null}
+          closed={isStarted(tournament)}
         />
       </div>
     </>

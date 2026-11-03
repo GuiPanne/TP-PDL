@@ -24,3 +24,6 @@ export const CATEGORY_PATTERNS = {
     backgroundSize: '20px 20px',
   },
 }
+
+// Motif utilisé quand le tournoi n'a pas de catégorie.
+export const DEFAULT_PATTERN = CATEGORY_PATTERNS['E-sport']

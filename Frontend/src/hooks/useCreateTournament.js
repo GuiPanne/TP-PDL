@@ -1,14 +1,38 @@
 import { useState } from 'react'
+import { createTournament } from '../services/tournamentService'
 
 /**
- * Création factice : on garde juste le tournoi créé en mémoire.
- * Plus tard, c'est ici qu'on appellera l'API (POST /api/tournaments).
+ * Création d'un tournoi via l'API.
+ * `created` : le tournoi créé (null avant). `error` : l'ApiError du dernier essai (null si tout va bien).
+ * `create(payload)` renvoie true en cas de succès.
  */
 export function useCreateTournament() {
   const [created, setCreated] = useState(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState(null)
+
+  const create = async (payload) => {
+    setPending(true)
+    setError(null)
+    try {
+      setCreated(await createTournament(payload))
+      return true
+    } catch (e) {
+      setError(e)
+      return false
+    } finally {
+      setPending(false)
+    }
+  }
+
   return {
     created,
-    create: (payload) => setCreated(payload),
-    reset: () => setCreated(null),
+    pending,
+    error,
+    create,
+    reset: () => {
+      setCreated(null)
+      setError(null)
+    },
   }
 }

@@ -1,4 +1,4 @@
-// Met en forme les matchs renvoyés par l'API pour l'affichage (voir api/tournamentRunApi.js).
+// Met en forme les matchs renvoyés par l'API pour l'affichage (voir services/matchService.js).
 // Aucune règle de tournoi ici : poules, arbre et progression sont générés par le backend.
 
 const ROUND_TITLES = ['Finale', 'Demi-finales', 'Quarts de finale', '8es de finale']
@@ -78,15 +78,19 @@ export function buildRunView(data) {
   const playable = matches.filter((m) => m.winnerSlot !== null || m.players.length === 2)
   const played = playable.filter((m) => m.winnerSlot !== null)
 
+  const groups = (data.groups ?? []).map((group) => ({
+    ...group,
+    matches: matches.filter((m) => m.groupName === group.name).map(toView),
+  }))
+
   return {
-    started: matches.length > 0,
+    isEmpty: matches.length === 0,
     finished: Boolean(data.isFinished),
     champion: data.champion ?? null,
     progress: { played: played.length, total: playable.length },
-    groups: (data.groups ?? []).map((group) => ({
-      ...group,
-      matches: matches.filter((m) => m.groupName === group.name).map(toView),
-    })),
+    groups,
+    // Tous les matchs de poule sont joués : l'administrateur peut demander la génération du tableau.
+    groupStageDone: groups.length > 0 && groups.every((g) => g.matches.every((m) => m.state === 'played')),
     winners: columnsOf('winners'),
     losers: columnsOf('losers'),
     matchesById: new Map(matches.map((m) => [m.id, toView(m)])),

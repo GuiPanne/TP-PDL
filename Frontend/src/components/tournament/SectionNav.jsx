@@ -1,6 +1,5 @@
 const SECTIONS = [
   { id: 'apropos', label: 'À propos' },
-  { id: 'reglement', label: 'Règlement' },
   { id: 'inscrits', label: 'Inscrits' },
   { id: 'deroule', label: 'Déroulé' },
 ]

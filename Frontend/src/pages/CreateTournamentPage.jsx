@@ -26,7 +26,7 @@ export default function CreateTournamentPage() {
   const [values, setValues] = useState(INITIAL_VALUES)
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
-  const { created, create, reset } = useCreateTournament()
+  const { created, create, reset, pending, error } = useCreateTournament()
 
   const errors = validate(values)
   const visibleErrors = Object.fromEntries(
@@ -38,6 +38,7 @@ export default function CreateTournamentPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    if (pending) return
     setSubmitted(true)
 
     const firstInvalid = Object.keys(FIELD_IDS).find((field) => errors[field])
@@ -47,6 +48,10 @@ export default function CreateTournamentPage() {
     }
     create(toPayload(values))
   }
+
+  // Messages du serveur (400 de validation : un par champ fautif, sinon le message général).
+  const fieldMessages = error ? Object.values(error.fieldErrors).flat() : []
+  const problems = fieldMessages.length > 0 ? fieldMessages : error ? [error.message] : []
 
   const handleCreateAnother = () => {
     setValues(INITIAL_VALUES)
@@ -86,6 +91,16 @@ export default function CreateTournamentPage() {
         </div>
       ) : (
         <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-11 px-10 pt-16">
+          {problems.length > 0 && (
+            <div role="alert" className="w-full border-2 border-rouge bg-white px-6 py-4 text-base font-bold text-rouge-profond">
+              Le tournoi n'a pas pu être créé :
+              <ul className="m-0 mt-1 list-disc pl-5 font-semibold">
+                {problems.map((message) => (
+                  <li key={message}>{message}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <TournamentForm
             id={FORM_ID}
             values={values}
@@ -94,7 +109,7 @@ export default function CreateTournamentPage() {
             onBlur={handleBlur}
             onSubmit={handleSubmit}
           />
-          <SummaryPanel values={values} formId={FORM_ID} />
+          <SummaryPanel values={values} formId={FORM_ID} pending={pending} />
         </div>
       )}
     </>
