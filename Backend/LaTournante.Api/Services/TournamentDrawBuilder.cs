@@ -1,137 +1,156 @@
+using LaTournante.Api.Domain;
+
 namespace LaTournante.Api.Services;
 
-public sealed record DrawSlot(string Source, int? Seed = null, int? MatchKey = null, int? GroupIndex = null, int? GroupRank = null);
-public sealed record DrawMatch(int Key, int Round, int Position, DrawSlot? SlotOne, DrawSlot? SlotTwo, bool IsConditional = false, bool IsBye = false);
-public sealed record DrawGroup(int Index, string Name, IReadOnlyList<int> Seeds, IReadOnlyList<DrawMatch> Matches);
-public sealed record DrawBracket(string Type, IReadOnlyList<DrawMatch> Matches);
-public sealed record TournamentDraw(IReadOnlyList<DrawGroup> Groups, IReadOnlyList<DrawBracket> Brackets);
-
-/// <summary>Conserve les byes du premier tour principal et saute les combats vides du loser bracket.</summary>
 public sealed class TournamentDrawBuilder
 {
-    public TournamentDraw Build(IReadOnlyList<int> seeds, int? groupCount, int? qualifiersPerGroup, bool hasLosersBracket, bool includeBrackets = true)
+    public TournamentDraw Build(
+        IReadOnlyList<int> seeds,
+        int? groupCount,
+        int? qualifiersPerGroup,
+        bool hasLosersBracket,
+        bool includeBrackets = true)
     {
-        var key = 0;
+        var nextMatchKey = 0;
         var groups = new List<DrawGroup>();
+
+        if (groupCount.HasValue)
+        {
+            groups = CreateGroups(seeds, groupCount.Value, ref nextMatchKey);
+        }
+
+        if (!includeBrackets)
+        {
+            return new TournamentDraw(groups, []);
+        }
+
+        var entrants = CreateEliminationEntrants(seeds, groups, qualifiersPerGroup);
+        var elimination = new EliminationDrawBuilder(nextMatchKey);
+        var brackets = elimination.Build(entrants, hasLosersBracket);
+
+        return new TournamentDraw(groups, brackets);
+    }
+
+    private static List<DrawGroup> CreateGroups(
+        IReadOnlyList<int> seeds,
+        int groupCount,
+        ref int nextMatchKey)
+    {
+        var playersByGroup = DistributeSeeds(seeds, groupCount);
+        var groups = new List<DrawGroup>();
+
+        for (var groupIndex = 0; groupIndex < groupCount; groupIndex++)
+        {
+            var groupSeeds = playersByGroup[groupIndex];
+            var matches = CreateRoundRobinMatches(groupSeeds, ref nextMatchKey);
+
+            groups.Add(new DrawGroup(
+                Index: groupIndex,
+                Name: GroupName(groupIndex),
+                Seeds: groupSeeds,
+                Matches: matches));
+        }
+
+        return groups;
+    }
+
+    private static List<int>[] DistributeSeeds(IReadOnlyList<int> seeds, int groupCount)
+    {
+        var groups = Enumerable.Range(0, groupCount).Select(_ => new List<int>()).ToArray();
+
+        for (var index = 0; index < seeds.Count; index++)
+        {
+            var distributionRow = index / groupCount;
+            var positionInRow = index % groupCount;
+
+            // Répartition en serpentin : A B C, puis C B A, etc.
+            var groupIndex = distributionRow % 2 == 0
+                ? positionInRow
+                : groupCount - 1 - positionInRow;
+
+            groups[groupIndex].Add(seeds[index]);
+        }
+
+        return groups;
+    }
+
+    private static List<DrawMatch> CreateRoundRobinMatches(
+        IReadOnlyList<int> seeds,
+        ref int nextMatchKey)
+    {
+        var rotation = seeds.Select(seed => (int?)seed).ToList();
+        var matches = new List<DrawMatch>();
+
+        if (rotation.Count % 2 != 0)
+        {
+            rotation.Add(null);
+        }
+
+        for (var round = 1; round < rotation.Count; round++)
+        {
+            for (var position = 0; position < rotation.Count / 2; position++)
+            {
+                var firstSeed = rotation[position];
+                var secondSeed = rotation[rotation.Count - 1 - position];
+
+                if (!firstSeed.HasValue || !secondSeed.HasValue)
+                {
+                    continue;
+                }
+
+                matches.Add(new DrawMatch(
+                    Key: ++nextMatchKey,
+                    Round: round,
+                    Position: position + 1,
+                    SlotOne: DrawSlot.ForSeed(firstSeed.Value),
+                    SlotTwo: DrawSlot.ForSeed(secondSeed.Value)));
+            }
+
+            // Le premier joueur reste fixe, les autres tournent d'une place.
+            var lastSeed = rotation[^1];
+            rotation.RemoveAt(rotation.Count - 1);
+            rotation.Insert(1, lastSeed);
+        }
+
+        return matches;
+    }
+
+    private static List<DrawSlot> CreateEliminationEntrants(
+        IReadOnlyList<int> seeds,
+        IReadOnlyList<DrawGroup> groups,
+        int? qualifiersPerGroup)
+    {
+        if (groups.Count == 0)
+        {
+            return seeds.Select(DrawSlot.ForSeed).ToList();
+        }
+
+        var qualifiedCount = qualifiersPerGroup
+            ?? throw new InvalidOperationException("Le nombre de qualifiés par poule est nécessaire.");
+
         var entrants = new List<DrawSlot>();
-        if (groupCount is int count)
+
+        for (var rank = 1; rank <= qualifiedCount; rank++)
         {
-            var playersByGroup = Enumerable.Range(0, count).Select(_ => new List<int>()).ToArray();
-            for (var i = 0; i < seeds.Count; i++)
+            foreach (var group in groups)
             {
-                var index = i / count % 2 == 0 ? i % count : count - 1 - i % count;
-                playersByGroup[index].Add(seeds[i]);
+                entrants.Add(DrawSlot.ForGroupQualifier(group.Index, rank));
             }
-            for (var i = 0; i < count; i++)
-            {
-                var matches = new List<DrawMatch>();
-                var rotation = playersByGroup[i].Select(id => (int?)id).ToList();
-                if (rotation.Count % 2 != 0) rotation.Add(null);
-                for (var round = 1; round < rotation.Count; round++)
-                {
-                    for (var position = 0; position < rotation.Count / 2; position++)
-                    {
-                        var first = rotation[position];
-                        var second = rotation[rotation.Count - 1 - position];
-                        if (first.HasValue && second.HasValue)
-                            matches.Add(new(++key, round, position + 1, new("seed", first), new("seed", second)));
-                    }
-                    var last = rotation[^1];
-                    rotation.RemoveAt(rotation.Count - 1);
-                    rotation.Insert(1, last);
-                }
-                groups.Add(new(i, GroupName(i), playersByGroup[i], matches));
-            }
-            for (var rank = 1; rank <= qualifiersPerGroup!.Value; rank++)
-                for (var i = 0; i < count; i++)
-                    entrants.Add(new("group", GroupIndex: i, GroupRank: rank));
-        }
-        else
-        {
-            entrants.AddRange(seeds.Select(id => new DrawSlot("seed", Seed: id)));
         }
 
-        if (!includeBrackets) return new(groups, []);
-        var winners = new List<DrawMatch>();
-        var losers = new List<DrawMatch>();
-        (DrawSlot? Winner, DrawSlot? Loser) AddMatch(List<DrawMatch> target, DrawSlot? one, DrawSlot? two, int round, int position, bool conditional = false, bool keepBye = false)
-        {
-            if (one is null && two is null) return (null, null);
-            var bye = one is null || two is null;
-            if (bye && !keepBye) return (one ?? two, null);
-            var match = new DrawMatch(++key, round, position, one, two, conditional, bye);
-            target.Add(match);
-            return (new("winner", MatchKey: key), bye ? null : new("loser", MatchKey: key));
-        }
-
-        var size = 2;
-        while (size < entrants.Count) size *= 2;
-        var seedOrder = new List<int> { 0, 1 };
-        while (seedOrder.Count < size)
-        {
-            var nextSize = seedOrder.Count * 2;
-            seedOrder = seedOrder.SelectMany(seed => new[] { seed, nextSize - 1 - seed }).ToList();
-        }
-        var active = seedOrder.Select(seed => seed < entrants.Count ? entrants[seed] : null).ToList();
-        var losersByWinnerRound = new List<List<DrawSlot?>>();
-        var winnerRound = 1;
-        while (active.Count > 1)
-        {
-            var next = new List<DrawSlot?>();
-            var dropped = new List<DrawSlot?>();
-            for (var i = 0; i < active.Count; i += 2)
-            {
-                var result = AddMatch(winners, active[i], active[i + 1], winnerRound, i / 2 + 1, keepBye: winnerRound == 1);
-                next.Add(result.Winner);
-                dropped.Add(result.Loser);
-            }
-            active = next;
-            losersByWinnerRound.Add(dropped);
-            winnerRound++;
-        }
-
-        var brackets = new List<DrawBracket> { new("Winner Bracket", winners) };
-        if (hasLosersBracket)
-        {
-            var lower = losersByWinnerRound[0];
-            var lowerRound = 1;
-            if (lower.Count > 1)
-            {
-                var next = new List<DrawSlot?>();
-                for (var i = 0; i < lower.Count; i += 2)
-                    next.Add(AddMatch(losers, lower[i], lower[i + 1], lowerRound, i / 2 + 1).Winner);
-                lower = next;
-                lowerRound++;
-            }
-            for (var r = 1; r < losersByWinnerRound.Count; r++)
-            {
-                var dropped = losersByWinnerRound[r];
-                var next = new List<DrawSlot?>();
-                for (var i = 0; i < lower.Count; i++)
-                    next.Add(AddMatch(losers, lower[i], dropped[dropped.Count - 1 - i], lowerRound, i + 1).Winner);
-                lower = next;
-                lowerRound++;
-                if (lower.Count > 1)
-                {
-                    next = [];
-                    for (var i = 0; i < lower.Count; i += 2)
-                        next.Add(AddMatch(losers, lower[i], lower[i + 1], lowerRound, i / 2 + 1).Winner);
-                    lower = next;
-                    lowerRound++;
-                }
-            }
-            var final = AddMatch(winners, active.Single(), lower.Single(), winnerRound, 1);
-            AddMatch(winners, final.Winner, final.Loser, winnerRound + 1, 1, conditional: true);
-            brackets.Add(new("Loser Bracket", losers));
-        }
-        return new(groups, brackets);
+        return entrants;
     }
 
     public static string GroupName(int index)
     {
-        var name = string.Empty;
-        for (var value = index + 1; value > 0; value = (value - 1) / 26)
-            name = (char)('A' + (value - 1) % 26) + name;
-        return $"Poule {name}";
+        var letters = string.Empty;
+
+        // Après Poule Z : Poule AA, Poule AB...
+        for (var number = index + 1; number > 0; number = (number - 1) / 26)
+        {
+            letters = (char)('A' + (number - 1) % 26) + letters;
+        }
+
+        return $"Poule {letters}";
     }
 }
