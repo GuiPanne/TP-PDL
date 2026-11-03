@@ -36,11 +36,11 @@ INSERT INTO Utilisateur (Id_Utilisateur, email, pseudo, hash_password, est_invit
 (24, 'zlatan@esport.com', 'Zlatan_I', '$2b$12$e3hv...hash24', FALSE);
 
 -- Tournois
-INSERT INTO Tournoi (Id_Tournoi, nom, description, date_deb, est_fini, nb_joueurs, a_poule, a_loser_bracket, date_fin, Id_Statut) VALUES 
-(1, 'La Tournante - Mega Smash Cup', 'Grand tournoi officiel de rentrée avec 24 participants, phases de poules et double élimination.', '2026-06-10 13:00:00', FALSE, 24, TRUE, TRUE, '2026-06-10 23:00:00', 2),
-(2, 'Retro Gaming Cup #1', 'Tournoi de lancement rétro-gaming (Terminé)', '2026-04-01 10:00:00', TRUE, 8, FALSE, FALSE, '2026-04-01 18:00:00', 3);
+INSERT INTO Tournoi (Id_Tournoi, nom, description, date_deb, est_fini, nb_joueurs, a_poule, a_loser_bracket, date_fin, Id_Statut, categorie, jeu, lieu, date_cloture_inscriptions) VALUES 
+(1, 'La Tournante - Mega Smash Cup', 'Grand tournoi officiel de rentrée avec 24 participants, phases de poules et double élimination.', '2026-06-10 13:00:00', FALSE, 24, TRUE, TRUE, '2026-06-10 23:00:00', 2, 'E-Sport / Compétitif', 'Super Smash Bros', 'Salle E-sport Arena, Lyon', '2026-06-05 23:59:00'),
+(2, 'Retro Gaming Cup #1', 'Tournoi de lancement rétro-gaming (Terminé)', '2026-04-01 10:00:00', TRUE, 8, FALSE, FALSE, '2026-04-01 18:00:00', 3, 'Loisir / Rétro', 'Street Fighter II', 'En ligne (Discord)', '2026-03-25 23:59:00');
 
--- Poules
+-- Poules (4 poules de 6 joueurs pour le Tournoi 1)
 INSERT INTO Poule (Id_Poule, nom, nb_joueur_qualifie, Id_Tournoi) VALUES 
 (1, 'Poule A', 2, 1),
 (2, 'Poule B', 2, 1),
@@ -78,7 +78,7 @@ INSERT INTO PARTICIPER (Id_Tournoi, Id_Utilisateur, seed, classement_final) VALU
 (2, 1, 1, 1), (2, 2, 2, 2), (2, 3, 3, 3), (2, 4, 4, 4),
 (2, 5, 5, 5), (2, 6, 6, 6), (2, 7, 7, 7), (2, 8, 8, 8);
 
--- Répartition dans les poules (EST_DANS)
+-- Répartition dans les poules
 INSERT INTO EST_DANS (Id_Utilisateur, Id_Poule) VALUES 
 (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1),
 (7, 2), (8, 2), (9, 2), (10, 2), (11, 2), (12, 2),
