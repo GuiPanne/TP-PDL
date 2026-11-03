@@ -22,10 +22,10 @@ UPDATE utilisateur
 SET hash_password = '$2a$12$ZSi5irxFVDwMc7H5pYN7i.97M9WTUHleyf3My9T6W3odVb2bcnDMK'
 WHERE hash_password LIKE '%...%';
 
--- Administrateur de démonstration : pseudo « Admin », mot de passe « Admin1234! ».
+-- Administrateur de démonstration : pseudo « Admin », mot de passe « admin ».
 -- À supprimer ou à remplacer par un vrai compte (autre mot de passe) avant tout déploiement réel.
 INSERT INTO utilisateur (email, pseudo, hash_password, est_invite, est_admin)
-VALUES ('admin@latournante.fr', 'Admin', '$2a$12$NfI1OaJgSub4DlG7evXd8emEmAkivnSYa2D2VAWDT7njhxzZUE2GS', FALSE, TRUE)
+VALUES ('admin@latournante.fr', 'Admin', '$2a$12$aKwaUo5W8smITzhOecdgDerrwqXkkKAO9He8XrlCamnlmf1WVq8SS', FALSE, TRUE)
 ON CONFLICT DO NOTHING;
 
 COMMIT;

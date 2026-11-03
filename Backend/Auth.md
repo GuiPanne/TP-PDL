@@ -100,12 +100,14 @@ Le script est transactionnel et réexécutable. Il :
 
 | Pseudo | Mot de passe | Rôle |
 |---|---|---|
-| `Admin` | `Admin1234!` | administrateur |
+| `Admin` | `admin` | administrateur |
 | `Alice_Vador`, `BobTheSlayer`, … (les 24 joueurs du jeu de démonstration) | `Demo1234!` | joueur |
 
 Exception : les joueurs marqués invités (`est_invite`) n'ont pas de compte et ne peuvent pas se connecter.
 
-> Ces mots de passe sont publics. Supprimer ou remplacer ces comptes avant tout déploiement réel.
+> Ces mots de passe sont publics (et celui de l'administrateur est volontairement trivial). Supprimer ou remplacer ces comptes avant tout déploiement réel.
+>
+> Le script crée l'administrateur seulement s'il n'existe pas : sur une base déjà initialisée avec l'ancien mot de passe (`Admin1234!`), le changer à la main ou repartir d'une base vide (`docker compose down -v`).
 
 ## Configuration
 
