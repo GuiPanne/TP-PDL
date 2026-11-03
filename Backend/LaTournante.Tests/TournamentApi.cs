@@ -52,6 +52,7 @@ internal sealed class TournamentApi(bool seedStatus = true) : WebApplicationFact
         }
 
         dbContext.TournamentStatuses.Add(new TournamentStatus { Id = 23, Label = "En cours" });
+        dbContext.TournamentStatuses.Add(new TournamentStatus { Id = 31, Label = "Terminé" });
         dbContext.Set<TournamentPlayer>().AddRange(Enumerable.Range(1, 32).Select(playerId => new TournamentPlayer
         {
             Id = playerId,
