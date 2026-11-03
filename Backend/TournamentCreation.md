@@ -1,5 +1,22 @@
 # Tâche 7.2 — Créer un tournoi et générer son arbre
 
+## Organisation du code
+
+Le contrôleur transmet la requête au service. Les services coordonnent les étapes ;
+les règles de calcul et l'écriture EF restent dans des fichiers dédiés.
+
+| Responsabilité | Fichier dans LaTournante.Api |
+| --- | --- |
+| Validation de la création | Services/TournamentCreationValidator.cs |
+| Création de la configuration | Services/TournamentCreationService.cs |
+| Lancement et coordination des phases | Services/TournamentGenerationService.cs |
+| Répartition et matchs de poule | Services/TournamentDrawBuilder.cs |
+| Construction des tableaux d'élimination | Services/EliminationDrawBuilder.cs |
+| Classement des qualifiés | Services/PoolStandingsCalculator.cs |
+| Écriture des matchs et résolution des byes | Data/TournamentMatchWriter.cs |
+| Préparation des réponses API | Services/TournamentResponseMapper.cs |
+| Conversion des erreurs métier en réponses HTTP | Infrastructure/TournamentExceptionHandler.cs |
+
 ## Contrat de création
 
 POST /api/tournaments renvoie 201 et les informations du tournoi créé. Le corps du
