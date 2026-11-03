@@ -10,6 +10,29 @@ public sealed class TournamentsController(
     IOpenTournamentService tournamentService,
     IUserTournamentService userTournamentService) : ControllerBase
 {
+    [HttpPost]
+    [ProducesResponseType<CreatedTournamentResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<CreatedTournamentResponse>> Create(
+        CreateTournamentRequest request,
+        [FromServices] ITournamentCreationService creationService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return StatusCode(StatusCodes.Status201Created, await creationService.CreateAsync(request, cancellationToken));
+        }
+        catch (TournamentCreationException exception)
+        {
+            return new ObjectResult(new ValidationProblemDetails(exception.Errors) { Status = exception.StatusCode })
+            {
+                StatusCode = exception.StatusCode,
+                ContentTypes = { "application/problem+json" }
+            };
+        }
+    }
+
     [HttpGet("open")]
     [ProducesResponseType<IReadOnlyList<OpenTournamentResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<OpenTournamentResponse>>> GetOpen(CancellationToken cancellationToken) =>

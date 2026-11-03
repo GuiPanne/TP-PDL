@@ -93,6 +93,7 @@ public sealed class OpenTournamentServiceTests
     {
         Id = Random.Shared.Next(1, int.MaxValue),
         Name = "Tournoi test",
+        IsPublic = status == "Public",
         StartsAt = startsAt,
         Status = new TournamentStatus { Label = status }
     };
@@ -147,6 +148,7 @@ public sealed class UserTournamentServiceTests
     {
         Id = Random.Shared.Next(1, int.MaxValue),
         Name = $"Tournoi {Guid.NewGuid():N}",
+        IsPublic = status == "Public",
         StartsAt = startsAt,
         Status = new TournamentStatus { Label = status }
     };

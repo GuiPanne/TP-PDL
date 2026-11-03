@@ -13,7 +13,7 @@ public sealed class OpenTournamentService(AppDbContext dbContext) : IOpenTournam
         return await dbContext.Tournaments
             .AsNoTracking()
             .Where(tournament =>
-                tournament.Status.Label.ToLower() == "public" &&
+                tournament.IsPublic &&
                 (!tournament.StartsAt.HasValue || tournament.StartsAt.Value >= now))
             .OrderBy(tournament => tournament.StartsAt ?? DateTime.MaxValue)
             .ThenBy(tournament => tournament.Name)
@@ -30,7 +30,7 @@ public sealed class OpenTournamentService(AppDbContext dbContext) : IOpenTournam
     public async Task<TournamentDetailsResponse?> GetPublicByIdAsync(int id, CancellationToken cancellationToken) =>
         await dbContext.Tournaments
             .AsNoTracking()
-            .Where(tournament => tournament.Id == id && tournament.Status.Label.ToLower() == "public")
+            .Where(tournament => tournament.Id == id && tournament.IsPublic)
             .Select(tournament => new TournamentDetailsResponse(
                 tournament.Id,
                 tournament.Name,
