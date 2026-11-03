@@ -16,6 +16,52 @@ namespace LaTournante.Tests;
 public sealed class TournamentCreationEndpointTests
 {
     [Fact]
+    public async Task Post_FormPayloadWithoutRegisteredPlayers_PersistsSeedPlacesAndCalculatesServerFields()
+    {
+        using var factory = new CreationApi();
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        using var response = await client.PostAsJsonAsync("/api/tournaments", new
+        {
+            name = "N", startsAt = DateTimeOffset.UtcNow.AddDays(1), playerCount = 8,
+            hasGroups = true, groupCount = 2, qualifiedPerGroup = 2, hasLosersBracket = true,
+            qualifierCount = 999, bracketSize = 999, byeCount = 999, bracketTypes = new[] { "invalid" },
+            statusLabel = "Terminé", isFinished = true
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var result = (await response.Content.ReadFromJsonAsync<CreatedTournamentResponse>())!;
+        Assert.Equal(8, result.PlayerCount);
+        Assert.Empty(result.Players);
+        Assert.Equal(8, result.Seeds.Count);
+        Assert.All(result.Seeds, seed => Assert.Null(seed.PlayerId));
+        Assert.Equal("Inscriptions ouvertes", result.Status);
+        Assert.Equal(2, result.Groups.Count);
+        Assert.Equal(7, result.Brackets.Sum(bracket => bracket.Matches.Count));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False((await db.Tournaments.SingleAsync()).IsFinished);
+        Assert.Equal(8, await db.Set<TournamentSeed>().CountAsync());
+        Assert.Equal(24, await db.Set<SeedRoute>().CountAsync());
+        Assert.Equal(0, await db.Set<MatchPlayer>().CountAsync());
+        Assert.Equal(0, await db.TournamentParticipants.CountAsync());
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(513, 0)]
+    [InlineData(2, 3)]
+    public async Task Post_InvalidCapacity_IsRejected(int playerCount, int registeredCount)
+    {
+        using var factory = new CreationApi();
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
+        using var response = await client.PostAsJsonAsync("/api/tournaments", new
+        {
+            name = "Test", startsAt = DateTimeOffset.UtcNow.AddDays(1), playerCount,
+            playerIds = Enumerable.Range(1, registeredCount).ToArray()
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Post_PersistsCompleteGroupsAndDoubleEliminationGraph()
     {
         using var factory = new CreationApi();
@@ -98,7 +144,7 @@ public sealed class TournamentCreationEndpointTests
             playerIds = error == "duplicate" ? new[] { 1, 2, 3, 4, 5, 6, 7, 7 } : error == "unknown-player" ? new[] { 1, 2, 3, 4, 5, 6, 7, 999 } : Enumerable.Range(1, 8).ToArray(),
             hasGroups = error != "disabled-groups",
             groupCount = error == "invalid-groups" ? 5 : 2,
-            qualifiedPlayersPerGroup = error == "invalid-qualifiers" ? 4 : 2
+            qualifiedPerGroup = error == "invalid-qualifiers" ? 4 : 2
         });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var scope = factory.Services.CreateScope();
@@ -141,7 +187,7 @@ public sealed class TournamentCreationEndpointTests
         name = "Tournoi test", description = "Description", startsAt = DateTimeOffset.UtcNow.AddDays(1),
         endsAt = DateTimeOffset.UtcNow.AddDays(2), game = "Jeu test", playerIds = Enumerable.Range(1, 8).ToArray(),
         hasGroups, groupCount = hasGroups ? (int?)2 : null,
-        qualifiedPlayersPerGroup = hasGroups ? (int?)2 : null, hasLosersBracket
+        qualifiedPerGroup = hasGroups ? (int?)2 : null, hasLosersBracket
     };
 
     private sealed class CreationApi(bool seedStatus = true) : WebApplicationFactory<Program>

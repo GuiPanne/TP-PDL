@@ -28,18 +28,29 @@ données du projet). Les utilisateurs inscrits ou invités doivent déjà existe
   "category": "E-sport",
   "game": "Super Smash Bros",
   "location": "Salle A",
+  "playerCount": 8,
   "playerIds": [1, 2, 3, 4, 5, 6, 7, 8],
   "hasGroups": true,
   "groupCount": 2,
-  "qualifiedPlayersPerGroup": 2,
+  "qualifiedPerGroup": 2,
   "hasLosersBracket": true,
   "isPublic": true
 }
 ```
 
 Pour une élimination directe sans poules, envoyer `hasGroups: false` et omettre
-`groupCount` et `qualifiedPlayersPerGroup`. `hasLosersBracket: false` produit un
-seul tableau principal. La capacité `nb_joueurs` est le nombre de joueurs fournis.
+`groupCount` et `qualifiedPerGroup`. `hasLosersBracket: false` produit un
+seul tableau principal. `playerCount` est la capacité prévue. `playerIds` est facultatif :
+sans joueurs inscrits, le tirage contient des places numérotées (`seed`) persistées dans
+`place_tournoi` et `seed_vers`. Aucun compte fictif n'est créé. Si `playerCount` est omis,
+il est déduit de la liste des joueurs. Une liste partielle affecte les premiers seeds ;
+les autres places attendent l'inscription des joueurs. Leur affectation ultérieure
+relève de l'endpoint d'inscription, qui devra remplir les poules et matchs concernés.
+
+Les noms `playerCount`, `groupCount`, `qualifiedPerGroup`, `hasGroups` et
+`hasLosersBracket` suivent le formulaire de création présent sur `dev`. Les champs
+calculés du formulaire (`qualifierCount`, `bracketSize`, `byeCount`, `bracketTypes`,
+`statusLabel`, `isFinished`) ne sont pas des paramètres métier : le serveur les déduit.
 `isPublic` vaut `true` par défaut. Il est indépendant du statut d'avancement : les
 GET publics filtrent `est_public`, et non le libellé de statut. La migration conserve
 la règle d'accès antérieure pour les données existantes : seules les lignes dont
@@ -48,13 +59,15 @@ ce que leur visibilité soit renseignée. Une visibilité déjà définie est co
 
 ## Règles métier
 
-- Entre 2 et 128 joueurs existants, avec des identifiants positifs et sans doublon.
-  La liste est complète au moment du tirage ; son ordre définit les seeds de 1 à N.
-- Nom de 2 à 50 caractères, description de 500 caractères maximum. Catégorie et
+- Entre 2 et 512 places. Les joueurs connus ont des identifiants existants, positifs
+  et sans doublon. La liste ne dépasse pas la capacité ; son ordre définit leurs seeds.
+- Nom de 1 à 50 caractères, description de 500 caractères maximum. Catégorie et
   jeu : 50 caractères maximum ; lieu : 100 caractères maximum.
 - Début futur obligatoire, fin facultative strictement après le début et clôture
   facultative au plus tard au début. Les dates reçues avec un fuseau sont converties
   en UTC avant stockage dans les colonnes PostgreSQL `TIMESTAMP`.
+  Lors du raccordement du formulaire `datetime-local`, envoyer une date ISO avec
+  `Z` ou un décalage explicite afin de conserver le fuseau choisi par l'utilisateur.
 - Les poules A, B, C… sont équilibrées par répartition en serpentin des seeds.
   Chaque poule contient au moins deux joueurs. Chaque paire s'affronte une fois ;
   un joueur ne dispute pas deux matchs dans un même tour de poule. Un effectif
@@ -75,9 +88,10 @@ ce que leur visibilité soit renseignée. Une visibilité déjà définie est co
   gagne la première finale**. Elle ne doit pas être jouée dans les autres cas.
   Le graphe contient 2N−1 matchs, dont cette finale facultative.
 - Les matchs à venir n'ont ni joueurs inventés, ni score, ni résultat. Chaque place
-  indique sa source : `player`, `group` avec rang, `winner` ou `loser` avec identifiant
-  de match. Les sources sont persistées dans `jouer`, `qualifie_vers`, `gagnant_vers`
-  et `perdant_vers`. Les qualifiés réels dépendront des classements de poule.
+  indique sa source : `player` (identité connue), `seed` (place encore libre), `group`
+  avec rang, `winner` ou `loser` avec identifiant de match. Les sources sont persistées
+  dans `jouer`, `seed_vers`, `qualifie_vers`, `gagnant_vers` et `perdant_vers`.
+  Les qualifiés réels dépendront des classements de poule.
 - Toute la création est enregistrée par un seul `SaveChanges` transactionnel.
   Une erreur d'écriture ne laisse aucun tournoi ou tirage partiel.
 
@@ -99,4 +113,6 @@ y compris les effectifs non puissances de deux et les deux issues de grande fina
 Une vérification a également été exécutée sur PostgreSQL 16 à partir du schéma et du
 jeu de données du dépôt : migration appliquée deux fois, POST de 24 joueurs en trois
 poules, six qualifiés et 95 matchs avec double élimination, puis lecture par les GET
-publics. La migration reste à appliquer dans l'environnement de déploiement.
+publics. Un second POST sans joueurs inscrits a également créé 16 places libres,
+quatre poules, 39 matchs et leurs sources persistées. La migration reste à appliquer
+dans l'environnement de déploiement.

@@ -24,7 +24,7 @@ public sealed class TournamentDrawBuilderTests
             {
                 int Player(DrawSlot slot) => slot.Source switch
                 {
-                    "player" => slot.PlayerId!.Value,
+                    "seed" => slot.Seed!.Value,
                     "winner" => results[slot.MatchKey!.Value].Winner,
                     "loser" => results[slot.MatchKey!.Value].Loser,
                     _ => throw new InvalidOperationException()
@@ -49,17 +49,17 @@ public sealed class TournamentDrawBuilderTests
     {
         var draw = new TournamentDrawBuilder().Build(Enumerable.Range(1, 17).ToArray(), 3, 2, true);
         Assert.Equal(new[] { "Poule A", "Poule B", "Poule C" }, draw.Groups.Select(group => group.Name));
-        Assert.Equal(17, draw.Groups.SelectMany(group => group.PlayerIds).Distinct().Count());
-        Assert.True(draw.Groups.Max(group => group.PlayerIds.Count) - draw.Groups.Min(group => group.PlayerIds.Count) <= 1);
+        Assert.Equal(17, draw.Groups.SelectMany(group => group.Seeds).Distinct().Count());
+        Assert.True(draw.Groups.Max(group => group.Seeds.Count) - draw.Groups.Min(group => group.Seeds.Count) <= 1);
         foreach (var group in draw.Groups)
         {
-            var size = group.PlayerIds.Count;
+            var size = group.Seeds.Count;
             Assert.Equal(size * (size - 1) / 2, group.Matches.Count);
             Assert.Equal(group.Matches.Count, group.Matches.Select(match =>
-                string.Join(",", new[] { match.SlotOne.PlayerId, match.SlotTwo.PlayerId }.Order())).Distinct().Count());
+                string.Join(",", new[] { match.SlotOne.Seed, match.SlotTwo.Seed }.Order())).Distinct().Count());
             foreach (var round in group.Matches.GroupBy(match => match.Round))
             {
-                var players = round.SelectMany(match => new[] { match.SlotOne.PlayerId, match.SlotTwo.PlayerId }).ToArray();
+                var players = round.SelectMany(match => new[] { match.SlotOne.Seed, match.SlotTwo.Seed }).ToArray();
                 Assert.Equal(players.Length, players.Distinct().Count());
             }
         }
