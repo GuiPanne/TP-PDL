@@ -22,6 +22,8 @@ builder.Services.AddSingleton<TournamentDrawBuilder>();
 builder.Services.AddScoped<ITournamentCreationService, TournamentCreationService>();
 builder.Services.AddScoped<ITournamentGenerationService, TournamentGenerationService>();
 builder.Services.AddScoped<TournamentMatchWriter>();
+builder.Services.AddScoped<TournamentStore>();
+builder.Services.AddScoped<ITournamentRunService, TournamentRunService>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
