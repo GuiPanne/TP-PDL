@@ -6,26 +6,6 @@ public class TournamentPlayer
     public string? Pseudo { get; set; }
 }
 
-public class TournamentSeed
-{
-    public int TournamentId { get; set; }
-    public Tournament Tournament { get; set; } = null!;
-    public int Seed { get; set; }
-    public int? UserId { get; set; }
-    public int? GroupId { get; set; }
-    public TournamentGroup? Group { get; set; }
-}
-
-public class SeedRoute
-{
-    public int TournamentId { get; set; }
-    public int Seed { get; set; }
-    public TournamentSeed Entry { get; set; } = null!;
-    public int MatchId { get; set; }
-    public TournamentMatch Match { get; set; } = null!;
-    public string Slot { get; set; } = string.Empty;
-}
-
 public class TournamentGroup
 {
     public int Id { get; set; }
@@ -64,6 +44,7 @@ public class TournamentMatch
     public int? GroupRound { get; set; }
     public int? GroupPosition { get; set; }
     public bool IsConditional { get; set; }
+    public bool IsBye { get; set; }
     public ICollection<MatchPlayer> Players { get; set; } = [];
 }
 
@@ -101,15 +82,5 @@ public class LoserRoute
     public TournamentMatch Source { get; set; } = null!;
     public int TargetMatchId { get; set; }
     public TournamentMatch Target { get; set; } = null!;
-    public string Slot { get; set; } = string.Empty;
-}
-
-public class GroupQualificationRoute
-{
-    public int GroupId { get; set; }
-    public TournamentGroup Group { get; set; } = null!;
-    public int Rank { get; set; }
-    public int MatchId { get; set; }
-    public TournamentMatch Match { get; set; } = null!;
     public string Slot { get; set; } = string.Empty;
 }

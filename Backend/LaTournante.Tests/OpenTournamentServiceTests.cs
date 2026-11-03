@@ -8,9 +8,17 @@ namespace LaTournante.Tests;
 public sealed class OpenTournamentServiceTests
 {
     [Fact]
+    public async Task GetOpenAsync_ExcludesOngoingTournamentEvenWithFutureDate()
+    {
+        var tournament = CreateTournament("En cours", DateTime.UtcNow.AddDays(1));
+        tournament.IsPublic = true;
+        await using var db = CreateDbContext(tournament);
+        Assert.Empty(await new OpenTournamentService(db).GetOpenAsync(CancellationToken.None));
+    }
+    [Fact]
     public async Task GetOpenAsync_ReturnsPublicTournamentWithFutureDate()
     {
-        var tournament = CreateTournament("Public", DateTime.UtcNow.AddDays(1));
+        var tournament = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(1));
         await using var dbContext = CreateDbContext(tournament);
 
         var result = await new OpenTournamentService(dbContext).GetOpenAsync(CancellationToken.None);
@@ -21,7 +29,7 @@ public sealed class OpenTournamentServiceTests
     [Fact]
     public async Task GetOpenAsync_ReturnsPublicTournamentWithoutStartDate()
     {
-        var tournament = CreateTournament("Public", null);
+        var tournament = CreateTournament("Inscriptions ouvertes", null);
         await using var dbContext = CreateDbContext(tournament);
 
         var result = await new OpenTournamentService(dbContext).GetOpenAsync(CancellationToken.None);
@@ -43,7 +51,7 @@ public sealed class OpenTournamentServiceTests
     [Fact]
     public async Task GetOpenAsync_ExcludesTournamentWithPastStartDate()
     {
-        var tournament = CreateTournament("Public", DateTime.UtcNow.AddDays(-1));
+        var tournament = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(-1));
         await using var dbContext = CreateDbContext(tournament);
 
         var result = await new OpenTournamentService(dbContext).GetOpenAsync(CancellationToken.None);
@@ -54,7 +62,7 @@ public sealed class OpenTournamentServiceTests
     [Fact]
     public async Task GetPublicByIdAsync_ReturnsTournamentDetails()
     {
-        var tournament = CreateTournament("Public", DateTime.UtcNow.AddDays(1));
+        var tournament = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(1));
         tournament.Description = "Description du tournoi";
         tournament.PlayerCount = 8;
         await using var dbContext = CreateDbContext(tournament);
@@ -93,7 +101,7 @@ public sealed class OpenTournamentServiceTests
     {
         Id = Random.Shared.Next(1, int.MaxValue),
         Name = "Tournoi test",
-        IsPublic = status == "Public",
+        IsPublic = status == "Inscriptions ouvertes",
         StartsAt = startsAt,
         Status = new TournamentStatus { Label = status }
     };
@@ -106,8 +114,8 @@ public sealed class UserTournamentServiceTests
     {
         var userId = 17;
         var first = CreateTournament("Privé", DateTime.UtcNow.AddDays(-2));
-        var second = CreateTournament("Public", DateTime.UtcNow.AddDays(2));
-        var otherUsersTournament = CreateTournament("Public", DateTime.UtcNow.AddDays(1));
+        var second = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(2));
+        var otherUsersTournament = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(1));
         await using var dbContext = CreateDbContext(first, second, otherUsersTournament);
         dbContext.TournamentParticipants.AddRange(
             new TournamentParticipant { Tournament = first, UserId = userId },
@@ -148,7 +156,7 @@ public sealed class UserTournamentServiceTests
     {
         Id = Random.Shared.Next(1, int.MaxValue),
         Name = $"Tournoi {Guid.NewGuid():N}",
-        IsPublic = status == "Public",
+        IsPublic = status == "Inscriptions ouvertes",
         StartsAt = startsAt,
         Status = new TournamentStatus { Label = status }
     };

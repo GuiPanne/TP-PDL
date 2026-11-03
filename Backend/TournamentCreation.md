@@ -1,118 +1,137 @@
-# Tâche 7.2 — Création d'un tournoi
+# Tâche 7.2 — Créer un tournoi et générer son arbre
 
-`POST /api/tournaments` enregistre le tournoi, ses joueurs et son tirage complet.
-La réponse `201` contient les identifiants persistés, les joueurs avec leurs seeds,
-les poules et les matchs de chaque arbre. Les erreurs de paramètres renvoient `400`
-avec un objet `ValidationProblemDetails`. Un statut initial absent en base renvoie `409`.
+## Contrat de création
 
-## Préparation de la base
-
-Appliquer [Sql/007_2_tournament_creation.sql](Sql/007_2_tournament_creation.sql) sur la
-base PostgreSQL existante, après `BDD/Create_BDD.sql`, avant de déployer le backend.
-Ce script transactionnel et réexécutable ajoute la visibilité publique, les tours de poule, le drapeau de
-finale conditionnelle et les destinations des qualifiés de poule. Il conserve les données.
-
-Le statut `Inscriptions ouvertes` doit exister dans `statut` (fourni par le jeu de
-données du projet). Les utilisateurs inscrits ou invités doivent déjà exister dans
-`utilisateur` : cet endpoint ne crée pas de comptes.
-
-## Exemple
+POST /api/tournaments renvoie 201 et les informations du tournoi créé. Le corps du
+formulaire est accepté tel quel :
 
 ```json
 {
-  "name": "Coupe de novembre",
-  "description": "Poules puis double élimination",
-  "startsAt": "2026-11-20T14:00:00+01:00",
-  "endsAt": "2026-11-20T20:00:00+01:00",
-  "registrationClosesAt": "2026-11-19T20:00:00+01:00",
-  "category": "E-sport",
-  "game": "Super Smash Bros",
-  "location": "Salle A",
-  "playerCount": 8,
-  "playerIds": [1, 2, 3, 4, 5, 6, 7, 8],
+  "name": "Mega Smash Cup",
+  "description": null,
+  "startsAt": "2027-06-10T13:00",
+  "endsAt": null,
+  "playerCount": 16,
   "hasGroups": true,
-  "groupCount": 2,
+  "groupCount": 3,
   "qualifiedPerGroup": 2,
-  "hasLosersBracket": true,
-  "isPublic": true
+  "hasLosersBracket": false,
+  "qualifierCount": 6,
+  "bracketSize": 8,
+  "byeCount": 2,
+  "bracketTypes": ["Winner Bracket"],
+  "statusLabel": "Inscriptions ouvertes",
+  "isFinished": false
 }
 ```
 
-Pour une élimination directe sans poules, envoyer `hasGroups: false` et omettre
-`groupCount` et `qualifiedPerGroup`. `hasLosersBracket: false` produit un
-seul tableau principal. `playerCount` est la capacité prévue. `playerIds` est facultatif :
-sans joueurs inscrits, le tirage contient des places numérotées (`seed`) persistées dans
-`place_tournoi` et `seed_vers`. Aucun compte fictif n'est créé. Si `playerCount` est omis,
-il est déduit de la liste des joueurs. Une liste partielle affecte les premiers seeds ;
-les autres places attendent l'inscription des joueurs. Leur affectation ultérieure
-relève de l'endpoint d'inscription, qui devra remplir les poules et matchs concernés.
+Le serveur recalcule qualifierCount, bracketSize, byeCount et bracketTypes.
+Le statut initial est recherché en base par statusLabel, jamais par un identifiant
+constant. Seul « Inscriptions ouvertes » est accepté pour la création ; est_fini
+est toujours false. Les champs calculés et isFinished reçus du client sont ignorés.
 
-Les noms `playerCount`, `groupCount`, `qualifiedPerGroup`, `hasGroups` et
-`hasLosersBracket` suivent le formulaire de création présent sur `dev`. Les champs
-calculés du formulaire (`qualifierCount`, `bracketSize`, `byeCount`, `bracketTypes`,
-`statusLabel`, `isFinished`) ne sont pas des paramètres métier : le serveur les déduit.
-`isPublic` vaut `true` par défaut. Il est indépendant du statut d'avancement : les
-GET publics filtrent `est_public`, et non le libellé de statut. La migration conserve
-la règle d'accès antérieure pour les données existantes : seules les lignes dont
-le statut était `Public` sont rendues publiques. Les autres restent privées jusqu'à
-ce que leur visibilité soit renseignée. Une visibilité déjà définie est conservée.
+La réponse contient aussi les groupes, les arbres, les joueurs connus et les places
+numérotées. Les groupes et arbres sont créés en une seule transaction, sans combats
+avant le lancement. Les places de la réponse ne sont pas des comptes fictifs en base.
 
-## Règles métier
+L'extension facultative playerIds permet de préinscrire des utilisateurs existants
+dans PARTICIPER, dans l'ordre des seeds 1 à N. Sans cette liste, les inscriptions
+se feront par le parcours d'inscription du projet. Une liste partielle est acceptée,
+dans la limite de la capacité. Les paramètres supplémentaires category, game, location,
+registrationClosesAt et isPublic restent pris en charge.
 
-- Entre 2 et 512 places. Les joueurs connus ont des identifiants existants, positifs
-  et sans doublon. La liste ne dépasse pas la capacité ; son ordre définit leurs seeds.
-- Nom de 1 à 50 caractères, description de 500 caractères maximum. Catégorie et
-  jeu : 50 caractères maximum ; lieu : 100 caractères maximum.
-- Début futur obligatoire, fin facultative strictement après le début et clôture
-  facultative au plus tard au début. Les dates reçues avec un fuseau sont converties
-  en UTC avant stockage dans les colonnes PostgreSQL `TIMESTAMP`.
-  Lors du raccordement du formulaire `datetime-local`, envoyer une date ISO avec
-  `Z` ou un décalage explicite afin de conserver le fuseau choisi par l'utilisateur.
-- Les poules A, B, C… sont équilibrées par répartition en serpentin des seeds.
-  Chaque poule contient au moins deux joueurs. Chaque paire s'affronte une fois ;
-  un joueur ne dispute pas deux matchs dans un même tour de poule. Un effectif
-  impair bénéficie d'une exemption à chaque tour.
-- Le nombre de qualifiés par poule est identique, strictement inférieur à l'effectif
-  de la plus petite poule, avec au moins deux qualifiés au total. Les non-qualifiés
-  sont éliminés avant les tableaux. Le loser bracket concerne la phase éliminatoire.
-- Les qualifiés sont ordonnés par rang puis par poule. Les places de l'arbre suivent
-  l'ordre usuel des seeds (1 contre 8, 4 contre 5… pour huit places). Une nouvelle
-  rencontre entre joueurs d'une même poule reste possible en phase éliminatoire.
-- Si l'effectif n'est pas une puissance de deux, les meilleurs seeds reçoivent une
-  exemption. Les exemptions transmettent la source du joueur sans faux combat et
-  sans compter de défaite. Un tableau simple contient N−1 matchs.
-- En double élimination, une première défaite dans le tableau principal envoie
-  vers le loser bracket ; une seconde élimine le joueur. Les vainqueurs des deux
-  tableaux se rencontrent en grande finale. La finale de remise à zéro, marquée
-  `isConditional: true`, doit être jouée **uniquement si le champion du loser bracket
-  gagne la première finale**. Elle ne doit pas être jouée dans les autres cas.
-  Le graphe contient 2N−1 matchs, dont cette finale facultative.
-- Les matchs à venir n'ont ni joueurs inventés, ni score, ni résultat. Chaque place
-  indique sa source : `player` (identité connue), `seed` (place encore libre), `group`
-  avec rang, `winner` ou `loser` avec identifiant de match. Les sources sont persistées
-  dans `jouer`, `seed_vers`, `qualifie_vers`, `gagnant_vers` et `perdant_vers`.
-  Les qualifiés réels dépendront des classements de poule.
-- Toute la création est enregistrée par un seul `SaveChanges` transactionnel.
-  Une erreur d'écriture ne laisse aucun tournoi ou tirage partiel.
+## Validation
 
-La saisie des résultats, le classement des poules (y compris les égalités), le
-remplissage des places futures et le déclenchement de la finale conditionnelle
-relèvent du traitement des résultats. Ce POST prépare et persiste leurs destinations.
-Les horaires individuels restent non définis tant qu'aucune durée de match n'est fournie.
+Les paramètres invalides renvoient 400 avec ValidationProblemDetails :
 
-L'authentification et le lien organisateur ne sont pas présents dans le modèle actuel.
-La route s'intègre au mécanisme d'accès existant du backend.
+- Nom obligatoire, non blanc, 50 caractères maximum ; description facultative, 100 maximum.
+- Début obligatoire et futur ; fin facultative strictement après le début.
+- playerCount obligatoire, entier entre 2 et 512.
+- Avec poules : 1 <= groupCount <= floor(playerCount / 2), et
+  1 <= qualifiedPerGroup < floor(playerCount / groupCount).
+  Au moins deux qualifiés au total sont nécessaires.
+- Sans poules, groupCount et qualifiedPerGroup doivent être absents ou null.
+- Les identifiants de joueurs fournis doivent être positifs, uniques et existants.
 
-## Vérification
+Une date sans décalage est interprétée en UTC, de la même manière sous Windows et
+Docker. Un décalage explicite est accepté et converti en UTC avant stockage dans les
+TIMESTAMP sans fuseau PostgreSQL. Le raccordement du formulaire doit donc convertir
+l'heure locale si l'utilisateur souhaite exprimer un autre fuseau.
 
-`dotnet test Backend/LaTournante.sln`
+## Lancement et génération différée
 
-Les tests HTTP utilisent SQLite avec contraintes relationnelles pour contrôler la
-persistance et le rollback. Les simulations parcourent les tableaux de 2 à 64 joueurs,
-y compris les effectifs non puissances de deux et les deux issues de grande finale.
-Une vérification a également été exécutée sur PostgreSQL 16 à partir du schéma et du
-jeu de données du dépôt : migration appliquée deux fois, POST de 24 joueurs en trois
-poules, six qualifiés et 95 matchs avec double élimination, puis lecture par les GET
-publics. Un second POST sans joueurs inscrits a également créé 16 places libres,
-quatre poules, 39 matchs et leurs sources persistées. La migration reste à appliquer
-dans l'environnement de déploiement.
+POST /api/tournaments/{id}/start lance le tournoi :
+
+- Tous les participants doivent être inscrits, avec des seeds positifs et distincts.
+  Leur ordre provient de PARTICIPER.seed : le plus petit seed est le mieux classé.
+- Sans poules, l'arbre complet est généré immédiatement.
+- Avec poules, les joueurs sont répartis en serpentin dans Poule A, Poule B, etc.
+  Chaque paire s'affronte une fois, sans deux matchs pour un joueur dans un même tour.
+  Seuls les matchs de poule sont créés à ce stade.
+- Le statut « En cours » est retrouvé en base. Un second appel ne duplique pas les matchs.
+
+POST /api/tournaments/{id}/bracket génère les tableaux après les poules :
+
+- Tous les matchs de toutes les poules doivent avoir un résultat valide. Sinon : 409.
+- Classement dans une poule : victoires, différence de scores, points marqués, seed initial,
+  puis identifiant pour départager une égalité persistante.
+- Placement entre poules : tous les premiers avant les deuxièmes, etc. À rang égal :
+  proportion de victoires, différence de scores par match et points marqués par match,
+  puis seed initial et identifiant. Les ratios compensent les effectifs de poule inégaux.
+- Les qualifiés sont alors connus et l'ensemble des combats éliminatoires est créé.
+  Un second appel renvoie le même graphe.
+- La saisie des résultats de poule reste gérée par le parcours des résultats.
+
+Les opérations de lancement et de génération sont transactionnelles. Sur PostgreSQL,
+un verrou sur le tournoi sérialise les requêtes concurrentes pour éviter les doublons.
+
+## Byes et double élimination
+
+La taille B est la plus petite puissance de deux >= N qualifiés ; le nombre de byes
+est B - N. Exemple : 6 -> 8 places, 2 byes ; 12 -> 16 places, 4 byes.
+
+Le placement standard répartit les têtes de série : pour 8 places,
+1–8, 4–5, 2–7, 3–6. Les seeds 1 et 2 sont dans des moitiés opposées.
+Pour six qualifiés, ils reçoivent les deux byes.
+
+Un bye du premier tour principal est un vrai combat dans combat et DANS_ARBRE :
+il contient un seul joueur dans JOUER, sans score. est_bye vaut true et le drapeau
+j_1_gagne ou j_2_gagne correspondant est vrai : le combat est résolu sans être joué.
+Le gagnant est ajouté immédiatement au combat suivant via GAGNANT_VERS, dans
+slot_1 ou slot_2 selon le lien. Il n'a ni adversaire fictif ni lien PERDANT_VERS.
+
+L'arbre principal conserve donc B - 1 combats, y compris ses byes.
+Le loser bracket reçoit uniquement les perdants de vrais affrontements ; les
+branches sans perdant et les matchs vides sont sautés pour conserver un graphe jouable.
+
+Les types persistés sont exactement Winner Bracket et, si demandé, Loser Bracket.
+Les finales sont rattachées au Winner Bracket, après ses tours ordinaires.
+La finale de remise à zéro porte est_conditionnel=true : elle ne doit être jouée
+que si le champion du loser bracket gagne la première finale. La gestion ultérieure
+des résultats doit respecter cette condition et les destinations persistées.
+
+## Base et lecture
+
+Appliquer Sql/007_2_tournament_creation.sql après BDD/Create_BDD.sql, avant déploiement.
+Le script est transactionnel et réexécutable. Il ajoute les métadonnées de tours de
+poule, de finale conditionnelle et de bye, ainsi que la visibilité de la version précédente.
+Les anciennes tables techniques de la première implémentation ne sont plus utilisées ;
+si elles avaient été créées, elles ne sont pas supprimées.
+
+GET /api/tournaments/open conserve le contrôle de visibilité et de date, et filtre
+maintenant le statut « Inscriptions ouvertes ». Le jeu de démonstration ne contient
+que des tournois « En cours » et « Terminé » : leur absence de cette liste reste normale.
+Un tournoi public futur nouvellement créé apparaît dans la liste, puis en sort au lancement.
+
+Backend/Dockerfile copie les deux projets avant dotnet restore LaTournante.sln.
+Le build s'effectue avec le contexte Backend :
+docker build -f Backend/Dockerfile Backend
+
+## Vérifications
+
+dotnet test Backend/LaTournante.sln
+
+Les tests couvrent le contrat HTTP, les validations, le rollback, les calculs de byes
+pour 2/3/5/6/8/12/16/24/32 qualifiés, leur attribution aux seeds 1 et 2 à six qualifiés,
+l'avance automatique en base, l'absence de perdant pour les byes, la génération après
+les résultats de poule, l'idempotence et des simulations de 2 à 64 participants.

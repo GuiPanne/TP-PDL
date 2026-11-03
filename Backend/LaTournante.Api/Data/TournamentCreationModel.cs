@@ -60,6 +60,7 @@ internal static class TournamentCreationModel
         match.Property(x => x.GroupRound).HasColumnName("tour_poule");
         match.Property(x => x.GroupPosition).HasColumnName("position_poule");
         match.Property(x => x.IsConditional).HasColumnName("est_conditionnel");
+        match.Property(x => x.IsBye).HasColumnName("est_bye");
         match.HasOne(x => x.Group).WithMany(x => x.Matches).HasForeignKey(x => x.GroupId);
 
         var matchPlayer = model.Entity<MatchPlayer>();
@@ -100,37 +101,5 @@ internal static class TournamentCreationModel
         loser.HasOne(x => x.Source).WithMany().HasForeignKey(x => x.SourceMatchId).OnDelete(DeleteBehavior.Restrict);
         loser.HasOne(x => x.Target).WithMany().HasForeignKey(x => x.TargetMatchId).OnDelete(DeleteBehavior.Restrict);
 
-        var qualification = model.Entity<GroupQualificationRoute>();
-        qualification.ToTable("qualifie_vers");
-        qualification.HasKey(x => new { x.GroupId, x.Rank });
-        qualification.Property(x => x.GroupId).HasColumnName("id_poule");
-        qualification.Property(x => x.Rank).HasColumnName("rang");
-        qualification.Property(x => x.MatchId).HasColumnName("id_combat");
-        qualification.Property(x => x.Slot).HasColumnName("slot_cible");
-        qualification.HasIndex(x => new { x.MatchId, x.Slot }).IsUnique();
-        qualification.HasOne(x => x.Group).WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Restrict);
-        qualification.HasOne(x => x.Match).WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Restrict);
-
-        var entry = model.Entity<TournamentSeed>();
-        entry.ToTable("place_tournoi");
-        entry.HasKey(x => new { x.TournamentId, x.Seed });
-        entry.Property(x => x.TournamentId).HasColumnName("id_tournoi");
-        entry.Property(x => x.Seed).HasColumnName("seed");
-        entry.Property(x => x.UserId).HasColumnName("id_utilisateur");
-        entry.Property(x => x.GroupId).HasColumnName("id_poule");
-        entry.HasOne(x => x.Tournament).WithMany().HasForeignKey(x => x.TournamentId);
-        entry.HasOne(x => x.Group).WithMany().HasForeignKey(x => x.GroupId).OnDelete(DeleteBehavior.Restrict);
-        entry.HasOne<TournamentPlayer>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
-
-        var seedRoute = model.Entity<SeedRoute>();
-        seedRoute.ToTable("seed_vers");
-        seedRoute.HasKey(x => new { x.TournamentId, x.Seed, x.MatchId });
-        seedRoute.Property(x => x.TournamentId).HasColumnName("id_tournoi");
-        seedRoute.Property(x => x.Seed).HasColumnName("seed");
-        seedRoute.Property(x => x.MatchId).HasColumnName("id_combat");
-        seedRoute.Property(x => x.Slot).HasColumnName("slot_cible");
-        seedRoute.HasIndex(x => new { x.MatchId, x.Slot }).IsUnique();
-        seedRoute.HasOne(x => x.Entry).WithMany().HasForeignKey(x => new { x.TournamentId, x.Seed }).OnDelete(DeleteBehavior.Restrict);
-        seedRoute.HasOne(x => x.Match).WithMany().HasForeignKey(x => x.MatchId).OnDelete(DeleteBehavior.Restrict);
     }
 }

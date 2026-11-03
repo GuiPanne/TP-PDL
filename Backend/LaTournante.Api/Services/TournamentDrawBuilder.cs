@@ -1,15 +1,15 @@
 namespace LaTournante.Api.Services;
 
 public sealed record DrawSlot(string Source, int? Seed = null, int? MatchKey = null, int? GroupIndex = null, int? GroupRank = null);
-public sealed record DrawMatch(int Key, int Round, int Position, DrawSlot SlotOne, DrawSlot SlotTwo, bool IsConditional = false);
+public sealed record DrawMatch(int Key, int Round, int Position, DrawSlot? SlotOne, DrawSlot? SlotTwo, bool IsConditional = false, bool IsBye = false);
 public sealed record DrawGroup(int Index, string Name, IReadOnlyList<int> Seeds, IReadOnlyList<DrawMatch> Matches);
 public sealed record DrawBracket(string Type, IReadOnlyList<DrawMatch> Matches);
 public sealed record TournamentDraw(IReadOnlyList<DrawGroup> Groups, IReadOnlyList<DrawBracket> Brackets);
 
-/// <summary>Construit un graphe de matchs sans résultats et supprime les matchs d'exemption.</summary>
+/// <summary>Conserve les byes du premier tour principal et saute les combats vides du loser bracket.</summary>
 public sealed class TournamentDrawBuilder
 {
-    public TournamentDraw Build(IReadOnlyList<int> seeds, int? groupCount, int? qualifiersPerGroup, bool hasLosersBracket)
+    public TournamentDraw Build(IReadOnlyList<int> seeds, int? groupCount, int? qualifiersPerGroup, bool hasLosersBracket, bool includeBrackets = true)
     {
         var key = 0;
         var groups = new List<DrawGroup>();
@@ -51,17 +51,17 @@ public sealed class TournamentDrawBuilder
             entrants.AddRange(seeds.Select(id => new DrawSlot("seed", Seed: id)));
         }
 
+        if (!includeBrackets) return new(groups, []);
         var winners = new List<DrawMatch>();
         var losers = new List<DrawMatch>();
-        var finals = new List<DrawMatch>();
-        (DrawSlot? Winner, DrawSlot? Loser) AddMatch(List<DrawMatch> target, DrawSlot? one, DrawSlot? two, int round, int position, bool conditional = false)
+        (DrawSlot? Winner, DrawSlot? Loser) AddMatch(List<DrawMatch> target, DrawSlot? one, DrawSlot? two, int round, int position, bool conditional = false, bool keepBye = false)
         {
-            // Une exemption transmet sa seule source active, sans défaite ni faux combat.
-            if (one is null) return (two, null);
-            if (two is null) return (one, null);
-            var match = new DrawMatch(++key, round, position, one, two, conditional);
+            if (one is null && two is null) return (null, null);
+            var bye = one is null || two is null;
+            if (bye && !keepBye) return (one ?? two, null);
+            var match = new DrawMatch(++key, round, position, one, two, conditional, bye);
             target.Add(match);
-            return (new("winner", MatchKey: key), new("loser", MatchKey: key));
+            return (new("winner", MatchKey: key), bye ? null : new("loser", MatchKey: key));
         }
 
         var size = 2;
@@ -81,7 +81,7 @@ public sealed class TournamentDrawBuilder
             var dropped = new List<DrawSlot?>();
             for (var i = 0; i < active.Count; i += 2)
             {
-                var result = AddMatch(winners, active[i], active[i + 1], winnerRound, i / 2 + 1);
+                var result = AddMatch(winners, active[i], active[i + 1], winnerRound, i / 2 + 1, keepBye: winnerRound == 1);
                 next.Add(result.Winner);
                 dropped.Add(result.Loser);
             }
@@ -120,15 +120,14 @@ public sealed class TournamentDrawBuilder
                     lowerRound++;
                 }
             }
-            var final = AddMatch(finals, active.Single(), lower.Single(), 1, 1);
-            AddMatch(finals, final.Winner, final.Loser, 2, 1, conditional: true);
+            var final = AddMatch(winners, active.Single(), lower.Single(), winnerRound, 1);
+            AddMatch(winners, final.Winner, final.Loser, winnerRound + 1, 1, conditional: true);
             brackets.Add(new("Loser Bracket", losers));
-            brackets.Add(new("Grand Final", finals));
         }
         return new(groups, brackets);
     }
 
-    private static string GroupName(int index)
+    public static string GroupName(int index)
     {
         var name = string.Empty;
         for (var value = index + 1; value > 0; value = (value - 1) / 26)

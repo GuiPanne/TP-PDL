@@ -38,6 +38,32 @@ public sealed class TournamentsController(
     public async Task<ActionResult<IReadOnlyList<OpenTournamentResponse>>> GetOpen(CancellationToken cancellationToken) =>
         Ok(await tournamentService.GetOpenAsync(cancellationToken));
 
+    [HttpPost("{id:int}/start")]
+    [ProducesResponseType<GeneratedTournamentResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<ActionResult<GeneratedTournamentResponse>> Start(int id,
+        [FromServices] ITournamentGenerationService generation, CancellationToken cancellationToken) =>
+        Generate(() => generation.StartAsync(id, cancellationToken));
+
+    [HttpPost("{id:int}/bracket")]
+    [ProducesResponseType<GeneratedTournamentResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<ActionResult<GeneratedTournamentResponse>> GenerateBracket(int id,
+        [FromServices] ITournamentGenerationService generation, CancellationToken cancellationToken) =>
+        Generate(() => generation.GenerateBracketAsync(id, cancellationToken));
+
+    private async Task<ActionResult<GeneratedTournamentResponse>> Generate(Func<Task<GeneratedTournamentResponse>> operation)
+    {
+        try { return Ok(await operation()); }
+        catch (TournamentCreationException exception)
+        {
+            return new ObjectResult(new ValidationProblemDetails(exception.Errors) { Status = exception.StatusCode })
+            { StatusCode = exception.StatusCode, ContentTypes = { "application/problem+json" } };
+        }
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<TournamentDetailsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
