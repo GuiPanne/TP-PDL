@@ -1,10 +1,13 @@
 import Icon from './Icon'
 
-/** Case à cocher présentée comme une carte : sombre quand elle est cochée. */
-export default function ToggleCard({ title, text, checked, onChange }) {
+/**
+ * Case à cocher présentée comme une carte : sombre quand elle est cochée.
+ * `type="radio"` (avec un `name` commun) en fait un choix unique.
+ */
+export default function ToggleCard({ title, text, checked, onChange, type = 'checkbox', name }) {
   return (
     <label className="group cut-m cursor-pointer bg-encre p-0.5 transition duration-200 hover:-translate-x-[3px] hover:-translate-y-[3px] has-focus-visible:bg-rouge">
-      <input type="checkbox" checked={checked} onChange={onChange} className="sr-only" />
+      <input type={type} name={name} checked={checked} onChange={onChange} className="sr-only" />
       <span className="cut-m-in flex h-full items-start gap-4 bg-white p-5 transition-colors group-has-checked:bg-encre group-has-checked:text-white">
         <span
           aria-hidden="true"

@@ -2,7 +2,7 @@ const SECTIONS = [
   { id: 'apropos', label: 'À propos' },
   { id: 'reglement', label: 'Règlement' },
   { id: 'inscrits', label: 'Inscrits' },
-  { id: 'tableau', label: 'Tableau' },
+  { id: 'deroule', label: 'Déroulé' },
 ]
 
 /** Pastilles qui font défiler la page jusqu'à chaque section. */
