@@ -10,7 +10,8 @@ public sealed class TournamentsController(
     IOpenTournamentService openTournamentService,
     IUserTournamentService userTournamentService,
     ITournamentCreationService creationService,
-    ITournamentGenerationService generationService) : ControllerBase
+    ITournamentGenerationService generationService,
+    ITournamentRunService runService) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType<CreatedTournamentResponse>(StatusCodes.Status201Created)]
@@ -50,6 +51,15 @@ public sealed class TournamentsController(
     {
         var tournaments = await openTournamentService.GetOpenAsync(cancellationToken);
         return Ok(tournaments);
+    }
+
+    [HttpGet("{id:int}/matches")]
+    [ProducesResponseType<TournamentRunResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TournamentRunResponse>> GetMatches(int id, CancellationToken cancellationToken)
+    {
+        var tournament = await runService.GetAsync(id, cancellationToken);
+        return Ok(tournament);
     }
 
     [HttpGet("{id:int}")]

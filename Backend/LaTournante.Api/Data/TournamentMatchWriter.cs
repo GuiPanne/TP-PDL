@@ -6,6 +6,25 @@ namespace LaTournante.Api.Data;
 // Prépare les entités EF. Le service appelant garde la responsabilité de la transaction et de SaveChanges.
 public sealed class TournamentMatchWriter(AppDbContext dbContext)
 {
+    public void RemoveUnusedFinal(Tournament tournament, TournamentMatch final, TournamentRoutes routes)
+    {
+        dbContext.RemoveRange(routes.Winners.Where(route => route.SourceMatchId == final.Id || route.TargetMatchId == final.Id));
+        dbContext.RemoveRange(routes.Losers.Where(route => route.SourceMatchId == final.Id || route.TargetMatchId == final.Id));
+
+        foreach (var bracket in tournament.Brackets)
+        {
+            var entry = bracket.Matches.SingleOrDefault(entry => entry.MatchId == final.Id);
+            if (entry is not null)
+            {
+                bracket.Matches.Remove(entry);
+                dbContext.Remove(entry);
+            }
+        }
+
+        dbContext.RemoveRange(final.Players);
+        dbContext.Remove(final);
+    }
+
     public void WriteGroups(
         Tournament tournament,
         IReadOnlyList<DrawGroup> groupPlans,
