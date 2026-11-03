@@ -11,10 +11,13 @@ services:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
-      # Exécutés dans l'ordre alphabétique, uniquement à la première création du volume :
-      # schéma (Create_BDD), jeu de démonstration (Insert_BDD), puis ajouts de la tâche 7.2 (Update_...).
-      - ../BDD:/docker-entrypoint-initdb.d
+      # Scripts d'initialisation, exécutés dans l'ordre alphabétique et uniquement à la première création du volume :
+      # schéma, jeu de démonstration, puis ajouts des tâches 7.2 et 1.2 (préfixe Update_).
+      # Montés fichier par fichier : monter un fichier dans un dossier monté laisserait un fichier vide dans le dépôt.
+      - ../BDD/Create_BDD.sql:/docker-entrypoint-initdb.d/Create_BDD.sql:ro
+      - ../BDD/Insert_BDD.sql:/docker-entrypoint-initdb.d/Insert_BDD.sql:ro
       - ../Backend/Sql/007_2_tournament_creation.sql:/docker-entrypoint-initdb.d/Update_007_2_tournament_creation.sql:ro
+      - ../Backend/Sql/008_auth.sql:/docker-entrypoint-initdb.d/Update_008_auth.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -29,6 +32,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
       ASPNETCORE_URLS: http://+:8080
+      # Secret de signature des jetons de connexion (32 caractères minimum). L'API refuse de démarrer sans lui.
+      Jwt__Key: ${JWT_KEY}
       ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
     ports:
       - "${BACKEND_PORT}:8080"
