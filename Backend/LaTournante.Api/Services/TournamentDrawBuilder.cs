@@ -1,15 +1,15 @@
 namespace LaTournante.Api.Services;
 
-public sealed record DrawSlot(string Source, int? PlayerId = null, int? MatchKey = null, int? GroupIndex = null, int? GroupRank = null);
+public sealed record DrawSlot(string Source, int? Seed = null, int? MatchKey = null, int? GroupIndex = null, int? GroupRank = null);
 public sealed record DrawMatch(int Key, int Round, int Position, DrawSlot SlotOne, DrawSlot SlotTwo, bool IsConditional = false);
-public sealed record DrawGroup(int Index, string Name, IReadOnlyList<int> PlayerIds, IReadOnlyList<DrawMatch> Matches);
+public sealed record DrawGroup(int Index, string Name, IReadOnlyList<int> Seeds, IReadOnlyList<DrawMatch> Matches);
 public sealed record DrawBracket(string Type, IReadOnlyList<DrawMatch> Matches);
 public sealed record TournamentDraw(IReadOnlyList<DrawGroup> Groups, IReadOnlyList<DrawBracket> Brackets);
 
 /// <summary>Construit un graphe de matchs sans résultats et supprime les matchs d'exemption.</summary>
 public sealed class TournamentDrawBuilder
 {
-    public TournamentDraw Build(IReadOnlyList<int> playerIds, int? groupCount, int? qualifiersPerGroup, bool hasLosersBracket)
+    public TournamentDraw Build(IReadOnlyList<int> seeds, int? groupCount, int? qualifiersPerGroup, bool hasLosersBracket)
     {
         var key = 0;
         var groups = new List<DrawGroup>();
@@ -17,10 +17,10 @@ public sealed class TournamentDrawBuilder
         if (groupCount is int count)
         {
             var playersByGroup = Enumerable.Range(0, count).Select(_ => new List<int>()).ToArray();
-            for (var i = 0; i < playerIds.Count; i++)
+            for (var i = 0; i < seeds.Count; i++)
             {
                 var index = i / count % 2 == 0 ? i % count : count - 1 - i % count;
-                playersByGroup[index].Add(playerIds[i]);
+                playersByGroup[index].Add(seeds[i]);
             }
             for (var i = 0; i < count; i++)
             {
@@ -34,7 +34,7 @@ public sealed class TournamentDrawBuilder
                         var first = rotation[position];
                         var second = rotation[rotation.Count - 1 - position];
                         if (first.HasValue && second.HasValue)
-                            matches.Add(new(++key, round, position + 1, new("player", first), new("player", second)));
+                            matches.Add(new(++key, round, position + 1, new("seed", first), new("seed", second)));
                     }
                     var last = rotation[^1];
                     rotation.RemoveAt(rotation.Count - 1);
@@ -48,7 +48,7 @@ public sealed class TournamentDrawBuilder
         }
         else
         {
-            entrants.AddRange(playerIds.Select(id => new DrawSlot("player", PlayerId: id)));
+            entrants.AddRange(seeds.Select(id => new DrawSlot("seed", Seed: id)));
         }
 
         var winners = new List<DrawMatch>();

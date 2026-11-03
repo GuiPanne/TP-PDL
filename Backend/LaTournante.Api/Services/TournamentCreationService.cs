@@ -23,7 +23,9 @@ public sealed class TournamentCreationService(
     public async Task<CreatedTournamentResponse> CreateAsync(CreateTournamentRequest request, CancellationToken cancellationToken)
     {
         Validate(request, timeProvider.GetUtcNow());
-        var ids = request.PlayerIds!;
+        var ids = request.PlayerIds ?? [];
+        var playerCount = request.PlayerCount ?? ids.Count;
+        var seededPlayers = ids.Select((id, index) => (Id: id, Seed: index + 1)).ToDictionary(player => player.Seed, player => player.Id);
         var players = await dbContext.Set<TournamentPlayer>().AsNoTracking()
             .Where(player => ids.Contains(player.Id)).ToDictionaryAsync(player => player.Id, cancellationToken);
         var missing = ids.Where(id => !players.ContainsKey(id)).ToArray();
@@ -34,25 +36,31 @@ public sealed class TournamentCreationService(
             .OrderBy(status => status.Id)
             .FirstOrDefaultAsync(status => status.Label.ToLower() == "inscriptions ouvertes", cancellationToken)
             ?? throw Error("Status", "Le statut initial 'Inscriptions ouvertes' doit être configuré en base.", 409);
-        var draw = drawBuilder.Build(ids, request.HasGroups ? request.GroupCount : null,
-            request.QualifiedPlayersPerGroup, request.HasLosersBracket);
+        var draw = drawBuilder.Build(Enumerable.Range(1, playerCount).ToArray(), request.HasGroups ? request.GroupCount : null,
+            request.QualifiedPerGroup, request.HasLosersBracket);
         var tournament = new Tournament
         {
             Name = request.Name.Trim(), Description = Clean(request.Description),
             StartsAt = ToDatabaseTime(request.StartsAt), EndsAt = ToDatabaseTime(request.EndsAt),
             RegistrationClosesAt = ToDatabaseTime(request.RegistrationClosesAt),
             Category = Clean(request.Category), Game = Clean(request.Game), Location = Clean(request.Location),
-            PlayerCount = ids.Count, HasGroups = request.HasGroups, HasLosersBracket = request.HasLosersBracket,
+            PlayerCount = playerCount, HasGroups = request.HasGroups, HasLosersBracket = request.HasLosersBracket,
             Status = status, IsFinished = false, IsPublic = request.IsPublic,
             Participants = ids.Select((id, index) => new TournamentParticipant { UserId = id, Seed = index + 1 }).ToList()
         };
         var groups = draw.Groups.ToDictionary(group => group.Index, group => new TournamentGroup
         {
-            Name = group.Name, QualifiedPlayerCount = request.QualifiedPlayersPerGroup!.Value,
+            Name = group.Name, QualifiedPlayerCount = request.QualifiedPerGroup!.Value,
             Tournament = tournament,
-            Players = group.PlayerIds.Select(id => new GroupPlayer { UserId = id }).ToList()
+            Players = group.Seeds.Where(seededPlayers.ContainsKey).Select(seed => new GroupPlayer { UserId = seededPlayers[seed] }).ToList()
         });
         tournament.Groups = groups.Values.ToList();
+        var entries = Enumerable.Range(1, playerCount).ToDictionary(seed => seed, seed => new TournamentSeed
+        {
+            Tournament = tournament, Seed = seed, UserId = seededPlayers.TryGetValue(seed, out var id) ? id : null
+        });
+        foreach (var group in draw.Groups)
+            foreach (var seed in group.Seeds) entries[seed].Group = groups[group.Index];
         var matches = new Dictionary<int, TournamentMatch>();
         foreach (var group in draw.Groups)
             foreach (var match in group.Matches)
@@ -78,6 +86,7 @@ public sealed class TournamentCreationService(
         }
         tournament.Brackets = brackets.Values.ToList();
         dbContext.Tournaments.Add(tournament);
+        dbContext.AddRange(entries.Values);
         foreach (var match in draw.Groups.SelectMany(group => group.Matches).Concat(draw.Brackets.SelectMany(bracket => bracket.Matches)))
         {
             Connect(match.SlotOne, match.Key, "slot_1");
@@ -86,17 +95,21 @@ public sealed class TournamentCreationService(
         // Un seul SaveChanges : tournoi, inscriptions et graphe sont enregistrés atomiquement.
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        CreatedMatchSlot ToSlot(DrawSlot slot) => new(slot.Source, slot.PlayerId,
-            slot.MatchKey is int key ? matches[key].Id : null,
-            slot.GroupIndex is int index ? groups[index].Id : null, slot.GroupRank);
+        CreatedMatchSlot ToSlot(DrawSlot slot) => slot.Source == "seed"
+            ? new(seededPlayers.ContainsKey(slot.Seed!.Value) ? "player" : "seed",
+                entries[slot.Seed.Value].UserId, Seed: slot.Seed)
+            : new(slot.Source, MatchId: slot.MatchKey is int key ? matches[key].Id : null,
+                GroupId: slot.GroupIndex is int index ? groups[index].Id : null, GroupRank: slot.GroupRank);
         CreatedTournamentMatch ToResponse(DrawMatch match) => new(matches[match.Key].Id, match.Round,
             match.Position, match.IsConditional, ToSlot(match.SlotOne), ToSlot(match.SlotTwo));
         return new(tournament.Id, tournament.Name, tournament.Description, tournament.StartsAt, tournament.EndsAt,
             tournament.RegistrationClosesAt, tournament.Category, tournament.Game, tournament.Location,
-            status.Label, ids.Count, tournament.HasGroups, tournament.HasLosersBracket, tournament.IsPublic,
+            status.Label, playerCount, tournament.HasGroups, tournament.HasLosersBracket, tournament.IsPublic,
             ids.Select((id, index) => new CreatedTournamentPlayer(id, players[id].Pseudo, index + 1)).ToList(),
+            entries.Values.Select(entry => new CreatedTournamentSeed(entry.Seed, entry.UserId, entry.GroupId)).ToList(),
             draw.Groups.Select(group => new CreatedTournamentGroup(groups[group.Index].Id, group.Name,
-                request.QualifiedPlayersPerGroup!.Value, group.PlayerIds, group.Matches.Select(ToResponse).ToList())).ToList(),
+                request.QualifiedPerGroup!.Value, group.Seeds.Where(seededPlayers.ContainsKey).Select(seed => seededPlayers[seed]).ToList(),
+                group.Seeds, group.Matches.Select(ToResponse).ToList())).ToList(),
             draw.Brackets.Select(bracket => new CreatedTournamentBracket(brackets[bracket.Type].Id,
                 bracket.Type, bracket.Matches.Select(ToResponse).ToList())).ToList());
 
@@ -104,8 +117,11 @@ public sealed class TournamentCreationService(
         {
             switch (slot.Source)
             {
-                case "player":
-                    matches[target].Players.Add(new MatchPlayer { UserId = slot.PlayerId!.Value, Slot = position == "slot_1" ? 1 : 2 });
+                case "seed":
+                    var entry = entries[slot.Seed!.Value];
+                    dbContext.Add(new SeedRoute { Entry = entry, Match = matches[target], Slot = position });
+                    if (entry.UserId.HasValue)
+                        matches[target].Players.Add(new MatchPlayer { UserId = entry.UserId.Value, Slot = position == "slot_1" ? 1 : 2 });
                     break;
                 case "winner":
                     dbContext.Add(new WinnerRoute { Source = matches[slot.MatchKey!.Value], Target = matches[target], Slot = position });
@@ -139,25 +155,30 @@ public sealed class TournamentCreationService(
         Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true);
         foreach (var result in results)
             foreach (var member in result.MemberNames.DefaultIfEmpty(string.Empty)) Add(member, result.ErrorMessage!);
-        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length < 2)
-            Add(nameof(request.Name), "Le nom doit contenir entre 2 et 50 caractères.");
+        if (string.IsNullOrWhiteSpace(request.Name))
+            Add(nameof(request.Name), "Le nom doit contenir entre 1 et 50 caractères.");
         if (request.StartsAt <= now) Add(nameof(request.StartsAt), "La date de début doit être future.");
         if (request.EndsAt <= request.StartsAt) Add(nameof(request.EndsAt), "La fin doit être après le début.");
         if (request.RegistrationClosesAt > request.StartsAt)
             Add(nameof(request.RegistrationClosesAt), "La clôture des inscriptions doit précéder ou égaler le début.");
         var ids = request.PlayerIds ?? [];
+        var playerCount = request.PlayerCount ?? ids.Count;
+        if (playerCount is < 2 or > 512)
+            Add(nameof(request.PlayerCount), "Le tournoi doit prévoir entre 2 et 512 joueurs.");
+        if (ids.Count > playerCount)
+            Add(nameof(request.PlayerIds), "La liste dépasse le nombre de places du tournoi.");
         if (ids.Any(id => id <= 0) || ids.Distinct().Count() != ids.Count)
             Add(nameof(request.PlayerIds), "Les identifiants des joueurs doivent être positifs et uniques.");
         if (request.HasGroups)
         {
-            if (request.GroupCount is null or < 1 || request.GroupCount > ids.Count / 2)
+            if (request.GroupCount is null or < 1 || request.GroupCount > playerCount / 2)
                 Add(nameof(request.GroupCount), "Chaque poule doit contenir au moins deux joueurs.");
-            else if (request.QualifiedPlayersPerGroup is null or < 1 ||
-                     request.QualifiedPlayersPerGroup >= ids.Count / request.GroupCount ||
-                     (long)request.QualifiedPlayersPerGroup * request.GroupCount < 2)
-                Add(nameof(request.QualifiedPlayersPerGroup), "Il faut au moins deux qualifiés au total et au moins un joueur éliminé par poule.");
+            else if (request.QualifiedPerGroup is null or < 1 ||
+                     request.QualifiedPerGroup >= playerCount / request.GroupCount ||
+                     (long)request.QualifiedPerGroup * request.GroupCount < 2)
+                Add(nameof(request.QualifiedPerGroup), "Il faut au moins deux qualifiés au total et au moins un joueur éliminé par poule.");
         }
-        else if (request.GroupCount.HasValue || request.QualifiedPlayersPerGroup.HasValue)
+        else if (request.GroupCount.HasValue || request.QualifiedPerGroup.HasValue)
             Add(nameof(request.GroupCount), "Les paramètres de poule nécessitent HasGroups=true.");
         if (errors.Count > 0) throw new TournamentCreationException(errors.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray()));
     }

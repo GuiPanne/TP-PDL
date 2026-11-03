@@ -22,4 +22,20 @@ CREATE TABLE IF NOT EXISTS qualifie_vers (
     PRIMARY KEY (id_poule, rang),
     UNIQUE (id_combat, slot_cible)
 );
+CREATE TABLE IF NOT EXISTS place_tournoi (
+    id_tournoi INT NOT NULL REFERENCES tournoi(id_tournoi),
+    seed INT NOT NULL CHECK (seed > 0),
+    id_utilisateur INT REFERENCES utilisateur(id_utilisateur),
+    id_poule INT REFERENCES poule(id_poule),
+    PRIMARY KEY (id_tournoi, seed)
+);
+CREATE TABLE IF NOT EXISTS seed_vers (
+    id_tournoi INT NOT NULL,
+    seed INT NOT NULL,
+    id_combat INT NOT NULL REFERENCES combat(id_combat),
+    slot_cible VARCHAR(50) NOT NULL CHECK (slot_cible IN ('slot_1', 'slot_2')),
+    PRIMARY KEY (id_tournoi, seed, id_combat),
+    FOREIGN KEY (id_tournoi, seed) REFERENCES place_tournoi(id_tournoi, seed),
+    UNIQUE (id_combat, slot_cible)
+);
 COMMIT;
