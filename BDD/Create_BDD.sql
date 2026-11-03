@@ -9,7 +9,7 @@ CREATE TABLE Utilisateur(
     Id_Utilisateur SERIAL,
     email VARCHAR(50),
     pseudo VARCHAR(50),
-    hash_password VARCHAR(50),
+    hash_password VARCHAR(255),
     est_invite BOOLEAN,
     PRIMARY KEY(Id_Utilisateur)
 );
@@ -17,7 +17,7 @@ CREATE TABLE Utilisateur(
 CREATE TABLE Tournoi(
     Id_Tournoi SERIAL,
     nom VARCHAR(50),
-    description VARCHAR(100),
+    description VARCHAR(500),
     date_deb TIMESTAMP,
     est_fini BOOLEAN,
     nb_joueurs INT,
@@ -25,6 +25,10 @@ CREATE TABLE Tournoi(
     a_loser_bracket BOOLEAN,
     date_fin TIMESTAMP,
     Id_Statut INT NOT NULL,
+    categorie VARCHAR(50),
+    jeu VARCHAR(50),
+    lieu VARCHAR(100),
+    date_cloture_inscriptions TIMESTAMP,
     PRIMARY KEY(Id_Tournoi),
     FOREIGN KEY(Id_Statut) REFERENCES Statut(Id_Statut)
 );
