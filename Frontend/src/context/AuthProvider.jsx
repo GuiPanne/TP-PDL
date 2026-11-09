@@ -6,6 +6,9 @@ import { AuthContext } from './AuthContext'
 const STORAGE_KEY = 'latournante.session'
 // Ancienne session factice (avant la vraie connexion) : on l'efface pour ne pas afficher un faux administrateur.
 const LEGACY_STORAGE_KEY = 'latournante.user'
+// Profil modifiable (un par compte). Plus tard : ces champs viendront de l'API (PATCH /api/users/me).
+const PROFILE_KEY_PREFIX = 'latournante.profile.'
+const EMPTY_PROFILE = { firstName: '', lastName: '', bio: '', avatar: null }
 
 /** Session enregistrée dans le navigateur, si elle n'a pas expiré. */
 function readStoredSession() {
@@ -25,6 +28,23 @@ function storeSession(session) {
     else localStorage.removeItem(STORAGE_KEY)
   } catch {
     // Stockage indisponible : la session reste simplement en mémoire.
+  }
+}
+
+function readProfile(pseudo) {
+  if (!pseudo) return EMPTY_PROFILE
+  try {
+    return { ...EMPTY_PROFILE, ...JSON.parse(localStorage.getItem(PROFILE_KEY_PREFIX + pseudo)) }
+  } catch {
+    return EMPTY_PROFILE
+  }
+}
+
+function storeProfile(pseudo, profile) {
+  try {
+    localStorage.setItem(PROFILE_KEY_PREFIX + pseudo, JSON.stringify(profile))
+  } catch {
+    // Stockage indisponible : le profil reste simplement en mémoire.
   }
 }
 
@@ -71,9 +91,18 @@ export default function AuthProvider({ children }) {
     // Seulement au premier rendu : les sessions ouvertes ensuite viennent de l'API et sont à jour.
   }, [])
 
+  // Profil du compte connecté : on recharge celui du bon compte quand on se connecte ou se déconnecte.
+  const pseudo = session?.user?.pseudo ?? null
+  const [profileOwner, setProfileOwner] = useState(pseudo)
+  const [profile, setProfile] = useState(() => readProfile(pseudo))
+  if (profileOwner !== pseudo) {
+    setProfileOwner(pseudo)
+    setProfile(readProfile(pseudo))
+  }
+
   const value = useMemo(
     () => ({
-      user: session?.user ?? null,
+      user: session?.user ? { ...session.user, ...profile } : null,
       isAuthenticated: session !== null,
       isAdmin: Boolean(session?.user?.isAdmin),
       /** Lève une ApiError si les identifiants sont refusés. */
@@ -81,8 +110,19 @@ export default function AuthProvider({ children }) {
       /** Crée le compte et connecte directement. Lève une ApiError (400, 409). */
       register: async (account) => applySession(await authService.register(account)),
       logout: () => applySession(null),
+      /** Modifie le profil (prénom, nom, bio, photo) : jamais le pseudo ni l'e-mail. Plus tard : PATCH /api/users/me. */
+      updateProfile: (changes) => {
+        const next = {
+          firstName: changes.firstName ?? '',
+          lastName: changes.lastName ?? '',
+          bio: changes.bio ?? '',
+          avatar: changes.avatar ?? null,
+        }
+        storeProfile(pseudo, next)
+        setProfile(next)
+      },
     }),
-    [session, applySession],
+    [session, profile, pseudo, applySession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

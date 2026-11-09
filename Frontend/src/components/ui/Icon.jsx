@@ -29,6 +29,21 @@ const PATHS = {
   chevronDown: <path d="M5 9l7 7 7-7" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   plus: <path d="M12 4v16M4 12h16" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M7 4h10v6a5 5 0 0 1-10 0z" />
+      <path d="M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4M12 15v4M8 20h8" />
+    </>
+  ),
+  logout: <path d="M10 4H4v16h6M15 8l4 4-4 4M19 12H9" />,
+  upload: <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />,
+  trash: <path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" />,
   users: (
     <>
       <circle cx="9" cy="8.5" r="3.5" />

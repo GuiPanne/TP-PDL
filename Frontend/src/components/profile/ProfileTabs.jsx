@@ -1,0 +1,30 @@
+import { NavLink } from 'react-router-dom'
+import { cx } from '../../lib/cx'
+
+const TABS = [
+  { to: '/profil', label: 'Mon profil', end: true },
+  { to: '/profil/historique', label: 'Mes tournois', end: false },
+]
+
+/** Deux onglets (vrais liens) pour passer du profil à l'historique. */
+export default function ProfileTabs() {
+  return (
+    <nav aria-label="Espace personnel" className="flex flex-wrap gap-2.5">
+      {TABS.map((tab) => (
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          end={tab.end}
+          className={({ isActive }) =>
+            cx(
+              'disp cut-s inline-flex h-12 items-center px-6 text-[21px] font-extrabold transition duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5',
+              isActive ? 'bg-rouge text-white' : 'bg-sable text-encre hover:bg-sable-fonce',
+            )
+          }
+        >
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
