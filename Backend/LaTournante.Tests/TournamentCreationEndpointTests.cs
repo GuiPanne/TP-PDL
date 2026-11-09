@@ -64,8 +64,8 @@ public sealed class TournamentCreationEndpointTests
         Assert.Equal(DateTime.Parse((string)payload["startsAt"]!), tournament.StartsAt);
         Assert.Equal(17, tournament.StatusId); // Le statut est retrouvé par son libellé, jamais par une constante d'id.
         Assert.Equal(0, await db.Set<TournamentMatch>().CountAsync());
-        var open = await client.GetFromJsonAsync<List<OpenTournamentResponse>>("/api/tournaments/open");
-        Assert.Contains(open!, x => x.Id == result.Id);
+        var all = await client.GetFromJsonAsync<List<TournamentDetailsResponse>>("/api/tournaments");
+        Assert.Contains(all!, x => x.Id == result.Id && x.Status == "Inscriptions ouvertes");
     }
 
     [Theory]

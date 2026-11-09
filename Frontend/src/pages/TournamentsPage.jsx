@@ -6,10 +6,11 @@ import TournamentCard from '../components/tournaments/TournamentCard'
 import TournamentFilters from '../components/tournaments/TournamentFilters'
 import Tag from '../components/ui/Tag'
 import { useAuth } from '../hooks/useAuth'
-import { useOpenTournaments } from '../hooks/useOpenTournaments'
-import { matchesSearch } from '../lib/tournaments'
+import { useTournaments } from '../hooks/useTournaments'
+import { getStatus, matchesSearch } from '../lib/tournaments'
 
 const NO_TOURNAMENTS = []
+const isOpen = (t) => ['open', 'soon'].includes(getStatus(t))
 
 function Notice({ title, children, role }) {
   return (
@@ -21,14 +22,16 @@ function Notice({ title, children, role }) {
 }
 
 export default function TournamentsPage() {
-  const { data, loading, error } = useOpenTournaments()
-  const { isAuthenticated } = useAuth()
+  const { data, loading, error } = useTournaments()
+  const { user } = useAuth()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('Toutes')
 
   const tournaments = data ?? NO_TOURNAMENTS
-  // Le tournoi à la une est le prochain à démarrer (l'API les trie par date de début).
-  const [featured, ...others] = tournaments
+  // À la une : le prochain tournoi encore ouvert aux inscriptions (l'API les trie par date de début).
+  const openTournaments = useMemo(() => tournaments.filter(isOpen), [tournaments])
+  const featured = openTournaments[0]
+  const others = useMemo(() => tournaments.filter((t) => t !== featured), [tournaments, featured])
   const categories = useMemo(() => [...new Set(others.map((t) => t.category).filter(Boolean))], [others])
 
   const visible = useMemo(
@@ -38,7 +41,7 @@ export default function TournamentsPage() {
 
   return (
     <>
-      <Ticker tournaments={tournaments} />
+      <Ticker tournaments={openTournaments} />
       {featured && <FeaturedTournament tournament={featured} />}
 
       <section
@@ -61,9 +64,9 @@ export default function TournamentsPage() {
         {error && <Notice title="Tournois indisponibles" role="alert">{error.message}</Notice>}
 
         {!loading && !error && tournaments.length === 0 && (
-          <Notice title="Aucun tournoi ouvert" role="status">
-            Aucun tournoi n'accepte d'inscriptions pour le moment.{' '}
-            {isAuthenticated && (
+          <Notice title="Aucun tournoi" role="status">
+            Aucun tournoi n'a encore été créé.{' '}
+            {user?.isAdmin && (
               <Link to="/tournois/nouveau" className="font-extrabold text-rouge-profond underline">
                 Créer un tournoi
               </Link>

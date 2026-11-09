@@ -135,10 +135,10 @@ poule, de finale conditionnelle et de bye, ainsi que la visibilité de la versio
 Les anciennes tables techniques de la première implémentation ne sont plus utilisées ;
 si elles avaient été créées, elles ne sont pas supprimées.
 
-GET /api/tournaments/open conserve le contrôle de visibilité et de date, et filtre
-maintenant le statut « Inscriptions ouvertes ». Le jeu de démonstration ne contient
-que des tournois « En cours » et « Terminé » : leur absence de cette liste reste normale.
-Un tournoi public futur nouvellement créé apparaît dans la liste, puis en sort au lancement.
+GET /api/tournaments renvoie tous les tournois publics, quel que soit leur statut
+(« Inscriptions ouvertes », « En cours », « Terminé »), triés par date de début.
+Les tournois privés n'apparaissent jamais. Il remplace l'ancien GET /api/tournaments/open,
+qui ne renvoyait que les tournois ouverts aux inscriptions et dont la date était future.
 
 Backend/Dockerfile copie les deux projets avant dotnet restore LaTournante.sln.
 Le build s'effectue avec le contexte Backend :

@@ -383,10 +383,10 @@ public sealed class AuthEndpointTests
         using var api = new TournamentApi();
         using var anonymous = api.Client();
 
-        using var open = await anonymous.GetAsync("/api/tournaments/open");
+        using var all = await anonymous.GetAsync("/api/tournaments");
         using var missing = await anonymous.GetAsync("/api/tournaments/999");
 
-        Assert.Equal(HttpStatusCode.OK, open.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, all.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 }

@@ -8,7 +8,7 @@ import Tag from '../ui/Tag'
 const LINK = 'disp cut-s px-[22px] py-3 text-xl font-extrabold transition duration-200'
 
 export default function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth()
+  const { user, isAuthenticated, isAdmin, logout } = useAuth()
   const isCreating = useMatch('/tournois/nouveau') !== null
 
   return (
@@ -26,7 +26,8 @@ export default function Navbar() {
           >
             Tournois
           </NavLink>
-          {isAuthenticated && (
+          {/* La création de tournoi est réservée aux administrateurs (le serveur refuse les autres). */}
+          {isAdmin && (
             <NavLink
               to="/tournois/nouveau"
               className={({ isActive }) => cx(LINK, isActive ? 'bg-encre text-white' : 'text-encre hover:bg-sable')}
@@ -41,6 +42,7 @@ export default function Navbar() {
             <>
               <Tag tone="or" className="px-4 py-2 text-xl">
                 {user.pseudo}
+                {isAdmin && ' · Admin'}
               </Tag>
               <Button type="button" variant="soft" onClick={logout} className="px-[26px] py-[13px] text-xl">
                 Déconnexion
