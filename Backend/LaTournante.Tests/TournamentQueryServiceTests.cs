@@ -5,58 +5,46 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LaTournante.Tests;
 
-public sealed class OpenTournamentServiceTests
+public sealed class TournamentQueryServiceTests
 {
     [Fact]
-    public async Task GetOpenAsync_ExcludesOngoingTournamentEvenWithFutureDate()
+    public async Task GetAllAsync_ReturnsPublicTournamentsWhateverTheirStatusOrDate()
     {
-        var tournament = CreateTournament("En cours", DateTime.UtcNow.AddDays(1));
-        tournament.IsPublic = true;
-        await using var db = CreateDbContext(tournament);
-        Assert.Empty(await new OpenTournamentService(db).GetOpenAsync(CancellationToken.None));
-    }
-    [Fact]
-    public async Task GetOpenAsync_ReturnsPublicTournamentWithFutureDate()
-    {
-        var tournament = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(1));
-        await using var dbContext = CreateDbContext(tournament);
+        var open = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(1));
+        var ongoing = CreateTournament("En cours", DateTime.UtcNow.AddDays(-1), isPublic: true);
+        var finished = CreateTournament("Terminé", DateTime.UtcNow.AddDays(-30), isPublic: true);
+        var undated = CreateTournament("Inscriptions ouvertes", null);
+        await using var dbContext = CreateDbContext(open, ongoing, finished, undated);
 
-        var result = await new OpenTournamentService(dbContext).GetOpenAsync(CancellationToken.None);
+        var result = await new TournamentQueryService(dbContext).GetAllAsync(CancellationToken.None);
 
-        Assert.Contains(result, item => item.Id == tournament.Id);
+        Assert.Equal(4, result.Count);
+        Assert.Contains(result, item => item.Id == ongoing.Id && item.Status == "En cours");
+        Assert.Contains(result, item => item.Id == finished.Id && item.Status == "Terminé");
     }
 
     [Fact]
-    public async Task GetOpenAsync_ReturnsPublicTournamentWithoutStartDate()
-    {
-        var tournament = CreateTournament("Inscriptions ouvertes", null);
-        await using var dbContext = CreateDbContext(tournament);
-
-        var result = await new OpenTournamentService(dbContext).GetOpenAsync(CancellationToken.None);
-
-        Assert.Contains(result, item => item.Id == tournament.Id);
-    }
-
-    [Fact]
-    public async Task GetOpenAsync_ExcludesPrivateTournament()
+    public async Task GetAllAsync_ExcludesPrivateTournaments()
     {
         var tournament = CreateTournament("Privé", DateTime.UtcNow.AddDays(1));
         await using var dbContext = CreateDbContext(tournament);
 
-        var result = await new OpenTournamentService(dbContext).GetOpenAsync(CancellationToken.None);
+        var result = await new TournamentQueryService(dbContext).GetAllAsync(CancellationToken.None);
 
         Assert.DoesNotContain(result, item => item.Id == tournament.Id);
     }
 
     [Fact]
-    public async Task GetOpenAsync_ExcludesTournamentWithPastStartDate()
+    public async Task GetAllAsync_SortsByStartDate_UndatedLast()
     {
-        var tournament = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(-1));
-        await using var dbContext = CreateDbContext(tournament);
+        var later = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(10));
+        var undated = CreateTournament("Inscriptions ouvertes", null);
+        var earlier = CreateTournament("Terminé", DateTime.UtcNow.AddDays(-10), isPublic: true);
+        await using var dbContext = CreateDbContext(later, undated, earlier);
 
-        var result = await new OpenTournamentService(dbContext).GetOpenAsync(CancellationToken.None);
+        var result = await new TournamentQueryService(dbContext).GetAllAsync(CancellationToken.None);
 
-        Assert.DoesNotContain(result, item => item.Id == tournament.Id);
+        Assert.Equal(new[] { earlier.Id, later.Id, undated.Id }, result.Select(item => item.Id));
     }
 
     [Fact]
@@ -67,7 +55,7 @@ public sealed class OpenTournamentServiceTests
         tournament.PlayerCount = 8;
         await using var dbContext = CreateDbContext(tournament);
 
-        var result = await new OpenTournamentService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
+        var result = await new TournamentQueryService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(tournament.Name, result.Name);
@@ -81,7 +69,7 @@ public sealed class OpenTournamentServiceTests
         var tournament = CreateTournament("Privé", DateTime.UtcNow.AddDays(1));
         await using var dbContext = CreateDbContext(tournament);
 
-        var result = await new OpenTournamentService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
+        var result = await new TournamentQueryService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
 
         Assert.Null(result);
     }
@@ -97,11 +85,11 @@ public sealed class OpenTournamentServiceTests
         return dbContext;
     }
 
-    private static Tournament CreateTournament(string status, DateTime? startsAt) => new()
+    private static Tournament CreateTournament(string status, DateTime? startsAt, bool? isPublic = null) => new()
     {
         Id = Random.Shared.Next(1, int.MaxValue),
         Name = "Tournoi test",
-        IsPublic = status == "Inscriptions ouvertes",
+        IsPublic = isPublic ?? status == "Inscriptions ouvertes",
         StartsAt = startsAt,
         Status = new TournamentStatus { Label = status }
     };

@@ -65,7 +65,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 builder.Services.AddScoped<IHealthService, HealthService>();
-builder.Services.AddScoped<IOpenTournamentService, OpenTournamentService>();
+builder.Services.AddScoped<ITournamentQueryService, TournamentQueryService>();
 builder.Services.AddScoped<IUserTournamentService, UserTournamentService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TournamentDrawBuilder>();

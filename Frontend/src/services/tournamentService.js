@@ -1,7 +1,7 @@
 // Appels liés aux tournois. Les pages et les hooks passent par ici : aucun fetch ailleurs.
 //
 // Routes du backend (TournamentsController) :
-//   GET  /api/tournaments/open           tournois ouverts aux inscriptions
+//   GET  /api/tournaments                tous les tournois publics, quel que soit leur statut
 //   GET  /api/tournaments/{id}           détail d'un tournoi (404 s'il n'existe pas)
 //   POST /api/tournaments                création, renvoie 201 (400 si le corps est invalide)
 //   POST /api/tournaments/{id}/start     lance le tournoi : génère les poules, ou l'arbre sans poules
@@ -13,8 +13,8 @@
 import { toCreateRequest, toTournament } from './mappers'
 import { request } from './http'
 
-export async function getOpenTournaments(signal) {
-  const tournaments = await request('/api/tournaments/open', { signal })
+export async function getTournaments(signal) {
+  const tournaments = await request('/api/tournaments', { signal })
   return tournaments.map(toTournament)
 }
 

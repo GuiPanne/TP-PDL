@@ -13,7 +13,7 @@ export default function App() {
         <Route index element={<TournamentsPage />} />
         <Route path="connexion" element={<AuthPage mode="connexion" />} />
         <Route path="inscription" element={<AuthPage mode="inscription" />} />
-        <Route element={<RequireAuth />}>
+        <Route element={<RequireAuth adminOnly />}>
           <Route path="tournois/nouveau" element={<CreateTournamentPage />} />
         </Route>
         <Route path="tournois/:id" element={<TournamentPage />} />
