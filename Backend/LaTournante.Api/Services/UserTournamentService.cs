@@ -23,6 +23,7 @@ public sealed class UserTournamentService(AppDbContext dbContext) : IUserTournam
                 tournament.HasGroups,
                 tournament.HasLosersBracket,
                 tournament.EndsAt,
-                tournament.Status.Label))
+                tournament.Status.Label,
+                tournament.Participants.Count))
             .ToListAsync(cancellationToken);
 }

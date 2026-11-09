@@ -1,5 +1,6 @@
 namespace LaTournante.Api.DTOs.Tournaments;
 
+/// <summary>RegisteredCount : nombre d'inscrits (table participer), joueurs fictifs compris.</summary>
 public sealed record TournamentDetailsResponse(
     int Id,
     string Name,
@@ -10,4 +11,5 @@ public sealed record TournamentDetailsResponse(
     bool HasGroups,
     bool HasLosersBracket,
     DateTime? EndsAt,
-    string Status);
+    string Status,
+    int RegisteredCount);

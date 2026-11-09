@@ -52,7 +52,12 @@ export default function TournamentPage() {
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-[72px]">
           <SectionNav />
           <AboutSection tournament={tournament} />
-          <PlayersSection tournament={tournament} isRegistered={isRegistered} />
+          <PlayersSection
+            tournament={tournament}
+            isRegistered={isRegistered}
+            canManageFictional={Boolean(user?.isAdmin) && !isStarted(tournament)}
+            onRosterChanged={reload}
+          />
           <RunSection tournament={tournament} run={run} isAdmin={Boolean(user?.isAdmin)} />
         </div>
 

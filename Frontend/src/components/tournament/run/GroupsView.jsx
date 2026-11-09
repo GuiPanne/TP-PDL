@@ -1,3 +1,4 @@
+import FictionalBadge from '../../ui/FictionalBadge'
 import MatchCard from './MatchCard'
 import Tag from '../../ui/Tag'
 
@@ -18,6 +19,7 @@ function Standings({ standings }) {
             <td className="py-2 pl-1 font-extrabold">{i + 1}</td>
             <td className="py-2 font-extrabold">
               {row.pseudo}
+              {row.isFictional && <FictionalBadge className="ml-2" />}
               {row.qualified && <span className="ml-2 text-xs font-extrabold text-sarcelle-fonce uppercase">Qualifié</span>}
             </td>
             <td className="py-2 text-right font-bold">{row.played}</td>

@@ -153,7 +153,13 @@ public sealed class TournamentGenerationService(
         var hasInvalidSeed = players.Any(player => player.Seed is null or < 1);
         var hasDuplicateSeed = players.Select(player => player.Seed).Distinct().Count() != players.Length;
 
-        if (!isRegistrationComplete || hasInvalidSeed || hasDuplicateSeed)
+        if (!isRegistrationComplete)
+        {
+            throw TournamentException.Conflict(
+                $"Le tournoi doit être complet pour être lancé ({players.Length} / {tournament.PlayerCount} inscrits).");
+        }
+
+        if (hasInvalidSeed || hasDuplicateSeed)
         {
             throw TournamentException.Conflict(
                 "Tous les joueurs doivent être inscrits avec des seeds positifs et distincts avant le lancement.");
