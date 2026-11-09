@@ -4,7 +4,7 @@ import { useState } from 'react'
  * État d'un formulaire : valeurs, erreurs à afficher, gestion de l'envoi.
  * Une erreur n'apparaît qu'une fois le champ quitté, ou après un premier envoi.
  *
- *   const { values, bind, submit } = useFormState({ initialValues, validate })
+ *   const { values, bind, submit, setValue, reset } = useFormState({ initialValues, validate })
  *   <form onSubmit={submit(FIELD_IDS, (values) => ...)}>
  *     <Field id="email" label="E-mail" {...bind('email')} />
  */
@@ -31,6 +31,22 @@ export function useFormState({ initialValues, validate }) {
     onBlur: () => setTouched((prev) => ({ ...prev, [name]: true })),
     error: (submitted || touched[name] ? errors[name] : undefined) ?? serverErrors[name],
   })
+
+  /** Change une valeur qui n'est pas un champ texte (une image, un choix…). */
+  const setValue = (name, value) => {
+    setValues((prev) => ({ ...prev, [name]: value }))
+    setServerErrors((prev) => ({ ...prev, [name]: undefined }))
+    setFormError(null)
+  }
+
+  /** Remet le formulaire à zéro (et masque les erreurs). */
+  const reset = (nextValues = initialValues) => {
+    setValues(nextValues)
+    setTouched({})
+    setSubmitted(false)
+    setServerErrors({})
+    setFormError(null)
+  }
 
   /**
    * Affiche une erreur de l'API : chaque message qui vise un champ du formulaire va sous ce champ
@@ -76,5 +92,5 @@ export function useFormState({ initialValues, validate }) {
     }
   }
 
-  return { values, bind, submit, pending, formError }
+  return { values, bind, submit, setValue, reset, pending, formError }
 }

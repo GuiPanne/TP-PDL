@@ -3,12 +3,12 @@ import { useAuth } from '../../hooks/useAuth'
 import { cx } from '../../lib/cx'
 import Button from '../ui/Button'
 import Logo from '../ui/Logo'
-import Tag from '../ui/Tag'
+import UserMenu from './UserMenu'
 
 const LINK = 'disp cut-s px-[22px] py-3 text-xl font-extrabold transition duration-200'
 
 export default function Navbar() {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth()
+  const { isAuthenticated, isAdmin } = useAuth()
   const isCreating = useMatch('/tournois/nouveau') !== null
 
   return (
@@ -39,15 +39,7 @@ export default function Navbar() {
 
         <div className="flex items-center gap-2.5">
           {isAuthenticated ? (
-            <>
-              <Tag tone="or" className="px-4 py-2 text-xl">
-                {user.pseudo}
-                {isAdmin && ' · Admin'}
-              </Tag>
-              <Button type="button" variant="soft" onClick={logout} className="px-[26px] py-[13px] text-xl">
-                Déconnexion
-              </Button>
-            </>
+            <UserMenu />
           ) : (
             <>
               <Button as={Link} to="/connexion" variant="soft" className="px-[26px] py-[13px] text-xl">
