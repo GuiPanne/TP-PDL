@@ -33,8 +33,21 @@ L'inscription se fait dans une transaction qui verrouille la ligne du tournoi (`
 le lancement). Deux inscriptions simultanées passent donc l'une après l'autre : la capacité n'est jamais dépassée
 et deux joueurs n'obtiennent jamais le même seed. La clé primaire de `participer` empêche en plus les doublons.
 
+## GET /api/tournaments/{id}/players
+
+Liste publique des inscrits (pas besoin d'être connecté), par seed croissant :
+
+```json
+[
+  { "userId": 1, "pseudo": "Alice_Vador", "seed": 1 },
+  { "userId": 2, "pseudo": "BobTheSlayer", "seed": 2 }
+]
+```
+
+Seuls l'identifiant, le pseudo et le seed sont exposés : jamais l'e-mail ni les informations de compte.
+Liste vide si personne n'est inscrit ; 404 si le tournoi n'existe pas ou est privé.
+
 ## Pas encore fait
 
 - Se désinscrire (`DELETE /api/tournaments/{id}/participants`).
-- Lister les inscrits (`GET /api/tournaments/{id}/players`, attendu par le front).
-- Le bouton « S'inscrire au tournoi » du front n'appelle pas encore cette route.
+- Le bouton « S'inscrire au tournoi » du front n'appelle pas encore la route d'inscription.

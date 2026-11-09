@@ -192,4 +192,66 @@ public sealed class TournamentRegistrationEndpointTests
         Assert.Equal(HttpStatusCode.Conflict, tooEarly.StatusCode);
         Assert.Equal(HttpStatusCode.OK, started.StatusCode);
     }
+
+    // ---------- GET /api/tournaments/{id}/players ----------
+
+    [Fact]
+    public async Task Players_ListsRegisteredPlayersBySeed_ForAnonymousVisitors()
+    {
+        using var api = new TournamentApi();
+        var tournamentId = await CreateTournament(api, capacity: 4);
+        var zoe = api.SeedUser("Zoe");
+        var bob = api.SeedUser("Bob");
+        using (var zoeClient = api.ClientFor(zoe)) await zoeClient.PostAsync(Route(tournamentId), null);
+        using (var bobClient = api.ClientFor(bob)) await bobClient.PostAsync(Route(tournamentId), null);
+        using var anonymous = api.Client();
+
+        var players = await anonymous.GetFromJsonAsync<List<TournamentPlayerResponse>>($"/api/tournaments/{tournamentId}/players");
+
+        Assert.Equal(
+            new[] { new TournamentPlayerResponse(zoe.Id, "Zoe", 1), new TournamentPlayerResponse(bob.Id, "Bob", 2) },
+            players);
+    }
+
+    [Fact]
+    public async Task Players_NeverExposesAccountDetails()
+    {
+        using var api = new TournamentApi();
+        var tournamentId = await CreateTournament(api);
+        using (var client = Player(api, "Alice")) await client.PostAsync(Route(tournamentId), null);
+        using var anonymous = api.Client();
+
+        var json = await anonymous.GetStringAsync($"/api/tournaments/{tournamentId}/players");
+
+        Assert.DoesNotContain("email", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("hash", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("admin", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Players_IsEmptyForATournamentWithoutRegistrations()
+    {
+        using var api = new TournamentApi();
+        var tournamentId = await CreateTournament(api);
+        using var anonymous = api.Client();
+
+        var players = await anonymous.GetFromJsonAsync<List<TournamentPlayerResponse>>($"/api/tournaments/{tournamentId}/players");
+
+        Assert.Empty(players!);
+    }
+
+    [Fact]
+    public async Task Players_ReturnsNotFoundForAnUnknownOrPrivateTournament()
+    {
+        using var api = new TournamentApi();
+        var privateId = await CreateTournament(api);
+        await UpdateTournament(api, privateId, t => t.IsPublic = false);
+        using var anonymous = api.Client();
+
+        using var unknown = await anonymous.GetAsync("/api/tournaments/9999/players");
+        using var hidden = await anonymous.GetAsync($"/api/tournaments/{privateId}/players");
+
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+    }
 }

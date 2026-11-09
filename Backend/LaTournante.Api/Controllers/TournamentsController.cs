@@ -93,6 +93,15 @@ public sealed class TournamentsController(
         return Ok(tournament);
     }
 
+    [HttpGet("{id:int}/players")]
+    [ProducesResponseType<IReadOnlyList<TournamentPlayerResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<TournamentPlayerResponse>>> GetPlayers(int id, CancellationToken cancellationToken)
+    {
+        var players = await queryService.GetPlayersAsync(id, cancellationToken);
+        return players is null ? NotFound() : Ok(players);
+    }
+
     [HttpGet("user/{userId:int}")]
     [ProducesResponseType<IReadOnlyList<TournamentDetailsResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TournamentDetailsResponse>>> GetForUser(
