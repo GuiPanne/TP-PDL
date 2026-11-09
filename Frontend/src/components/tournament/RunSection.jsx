@@ -38,6 +38,8 @@ export default function RunSection({ tournament, run, isAdmin }) {
   const [confirmingStart, setConfirmingStart] = useState(false)
 
   const started = isStarted(tournament)
+  // Le serveur n'accepte de lancer qu'un tournoi complet (nombre d'inscrits inconnu : on laisse le serveur trancher).
+  const isFull = tournament.registered === null || tournament.registered >= tournament.capacity
   const status = getStatus(tournament)
   const selected = selectedId === null ? null : (view?.matchesById.get(selectedId) ?? null)
   const canPick = isAdmin && started && !view?.finished
@@ -68,10 +70,22 @@ export default function RunSection({ tournament, run, isAdmin }) {
             Le tournoi n'a pas encore commencé. Les poules et le tableau apparaîtront ici dès son lancement.
           </p>
           {isAdmin && (
-            <Button type="button" onClick={() => { clearActionError(); setConfirmingStart(true) }} className="h-[60px] px-8 text-[26px] font-black">
-              Lancer le tournoi
-              <Icon name="arrowRight" size={24} strokeWidth={3} />
-            </Button>
+            <>
+              <Button
+                type="button"
+                onClick={() => { clearActionError(); setConfirmingStart(true) }}
+                disabled={!isFull}
+                className="h-[60px] px-8 text-[26px] font-black disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Lancer le tournoi
+                <Icon name="arrowRight" size={24} strokeWidth={3} />
+              </Button>
+              {!isFull && (
+                <p className="text-sm font-bold text-gris-texte">
+                  {tournament.registered} / {tournament.capacity} inscrits : remplis les places avant de lancer le tournoi.
+                </p>
+              )}
+            </>
           )}
         </div>
       )}

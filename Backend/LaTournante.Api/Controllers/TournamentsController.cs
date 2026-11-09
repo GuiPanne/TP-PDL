@@ -1,4 +1,5 @@
 using LaTournante.Api.Domain;
+using LaTournante.Api.DTOs.Matches;
 using LaTournante.Api.DTOs.Tournaments;
 using LaTournante.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +14,9 @@ public sealed class TournamentsController(
     IUserTournamentService userTournamentService,
     ITournamentCreationService creationService,
     ITournamentGenerationService generationService,
-    ITournamentRegistrationService registrationService) : ControllerBase
+    ITournamentRegistrationService registrationService,
+    IFictionalPlayerService fictionalPlayerService,
+    IMatchService matchService) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = Roles.Admin)]
@@ -68,6 +71,51 @@ public sealed class TournamentsController(
 
         var registration = await registrationService.JoinAsync(id, userId, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, registration);
+    }
+
+    /// <summary>Démonstration : l'administrateur remplit des places avec des joueurs fictifs (comptes invités).</summary>
+    [HttpPost("{id:int}/fictional-players")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<IReadOnlyList<TournamentPlayerResponse>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<IReadOnlyList<TournamentPlayerResponse>>> AddFictionalPlayers(
+        int id,
+        FictionalPlayersRequest request,
+        CancellationToken cancellationToken)
+    {
+        var players = await fictionalPlayerService.AddAsync(id, request.Pseudos, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, players);
+    }
+
+    /// <summary>Pseudos libres à proposer pour des joueurs fictifs (aucun compte du site ne les utilise).</summary>
+    [HttpGet("fictional-players/suggestions")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<IReadOnlyList<string>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<string>>> SuggestFictionalPseudos(
+        [FromQuery] int count,
+        CancellationToken cancellationToken) =>
+        Ok(await fictionalPlayerService.SuggestAsync(count, cancellationToken));
+
+    [HttpDelete("{id:int}/fictional-players/{userId:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RemoveFictionalPlayer(int id, int userId, CancellationToken cancellationToken)
+    {
+        await fictionalPlayerService.RemoveAsync(id, userId, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("{id:int}/matches")]
+    [ProducesResponseType<TournamentRunResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<TournamentRunResponse>> GetMatches(int id, CancellationToken cancellationToken)
+    {
+        var run = await matchService.GetRunAsync(id, cancellationToken);
+        return run is null ? NotFound() : Ok(run);
     }
 
     [HttpGet]

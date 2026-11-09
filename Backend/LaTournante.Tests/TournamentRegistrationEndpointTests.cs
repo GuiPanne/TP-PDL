@@ -209,7 +209,7 @@ public sealed class TournamentRegistrationEndpointTests
         var players = await anonymous.GetFromJsonAsync<List<TournamentPlayerResponse>>($"/api/tournaments/{tournamentId}/players");
 
         Assert.Equal(
-            new[] { new TournamentPlayerResponse(zoe.Id, "Zoe", 1), new TournamentPlayerResponse(bob.Id, "Bob", 2) },
+            new[] { new TournamentPlayerResponse(zoe.Id, "Zoe", 1, false), new TournamentPlayerResponse(bob.Id, "Bob", 2, false) },
             players);
     }
 

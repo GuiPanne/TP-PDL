@@ -72,6 +72,8 @@ builder.Services.AddSingleton<TournamentDrawBuilder>();
 builder.Services.AddScoped<ITournamentCreationService, TournamentCreationService>();
 builder.Services.AddScoped<ITournamentGenerationService, TournamentGenerationService>();
 builder.Services.AddScoped<ITournamentRegistrationService, TournamentRegistrationService>();
+builder.Services.AddScoped<IFictionalPlayerService, FictionalPlayerService>();
+builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddScoped<TournamentMatchWriter>();
 builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, JwtTokenService>();

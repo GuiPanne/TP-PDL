@@ -1,4 +1,5 @@
 import { cx } from '../../../lib/cx'
+import FictionalBadge from '../../ui/FictionalBadge'
 import Icon from '../../ui/Icon'
 
 const initials = (pseudo) => pseudo.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase()
@@ -32,6 +33,7 @@ function Slot({ slot, bordered }) {
       >
         {empty ? slot.placeholder : slot.pseudo}
       </span>
+      {slot.isFictional && <FictionalBadge />}
       {slot.score !== null && <span className="disp text-lg leading-none font-black">{slot.score}</span>}
       {slot.isWinner && <Icon name="check" size={16} strokeWidth={3.4} className="flex-none text-sarcelle" />}
     </div>

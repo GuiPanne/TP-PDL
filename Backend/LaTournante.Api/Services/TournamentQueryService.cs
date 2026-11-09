@@ -37,12 +37,12 @@ public sealed class TournamentQueryService(AppDbContext dbContext) : ITournament
             .AsNoTracking()
             .Where(participant => participant.TournamentId == id)
             .Join(dbContext.Users, participant => participant.UserId, user => user.Id,
-                (participant, user) => new { participant.Seed, user.Id, user.Pseudo })
+                (participant, user) => new { participant.Seed, user.Id, user.Pseudo, user.IsGuest })
             // Les inscrits sans seed (cas de données anciennes) passent après les autres.
             .OrderBy(player => player.Seed == null)
             .ThenBy(player => player.Seed)
             .ThenBy(player => player.Pseudo)
-            .Select(player => new TournamentPlayerResponse(player.Id, player.Pseudo ?? string.Empty, player.Seed))
+            .Select(player => new TournamentPlayerResponse(player.Id, player.Pseudo ?? string.Empty, player.Seed, player.IsGuest))
             .ToListAsync(cancellationToken);
     }
 
@@ -57,5 +57,6 @@ public sealed class TournamentQueryService(AppDbContext dbContext) : ITournament
             tournament.HasGroups,
             tournament.HasLosersBracket,
             tournament.EndsAt,
-            tournament.Status.Label);
+            tournament.Status.Label,
+            tournament.Participants.Count);
 }

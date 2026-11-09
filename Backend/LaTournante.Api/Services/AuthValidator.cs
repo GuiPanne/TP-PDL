@@ -27,21 +27,10 @@ internal static partial class AuthValidator
         var pseudo = request.Pseudo?.Trim() ?? string.Empty;
         var email = request.Email?.Trim() ?? string.Empty;
 
-        if (pseudo.Length == 0)
+        var pseudoError = PseudoError(pseudo);
+        if (pseudoError is not null)
         {
-            errors["Pseudo"] = ["Choisis un pseudo."];
-        }
-        else if (pseudo.Length < PseudoMin)
-        {
-            errors["Pseudo"] = [$"Le pseudo doit faire au moins {PseudoMin} caractères."];
-        }
-        else if (pseudo.Length > PseudoMax)
-        {
-            errors["Pseudo"] = [$"Le pseudo doit faire au plus {PseudoMax} caractères."];
-        }
-        else if (!PseudoPattern().IsMatch(pseudo))
-        {
-            errors["Pseudo"] = ["Le pseudo ne peut contenir que des lettres, des chiffres, « _ », « - » et « . »."];
+            errors["Pseudo"] = [pseudoError];
         }
 
         if (email.Length == 0)
@@ -93,6 +82,29 @@ internal static partial class AuthValidator
         }
 
         return pseudo;
+    }
+
+    /// <summary>Message d'erreur pour un pseudo (déjà sans espaces autour), ou null s'il est valide.</summary>
+    public static string? PseudoError(string pseudo)
+    {
+        if (pseudo.Length == 0)
+        {
+            return "Choisis un pseudo.";
+        }
+
+        if (pseudo.Length < PseudoMin)
+        {
+            return $"Le pseudo doit faire au moins {PseudoMin} caractères.";
+        }
+
+        if (pseudo.Length > PseudoMax)
+        {
+            return $"Le pseudo doit faire au plus {PseudoMax} caractères.";
+        }
+
+        return PseudoPattern().IsMatch(pseudo)
+            ? null
+            : "Le pseudo ne peut contenir que des lettres, des chiffres, « _ », « - » et « . ».";
     }
 
     private static string? ValidatePassword(string? password)

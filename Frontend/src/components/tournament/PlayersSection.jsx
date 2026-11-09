@@ -1,5 +1,9 @@
+import { useState } from 'react'
 import { useTournamentPlayers } from '../../hooks/useTournamentPlayers'
+import { removeFictionalPlayer } from '../../services/tournamentService'
+import FictionalBadge from '../ui/FictionalBadge'
 import SectionTitle from '../ui/SectionTitle'
+import FictionalPlayersPanel from './FictionalPlayersPanel'
 
 // Couleurs des pastilles à initiales, utilisées à tour de rôle.
 const AVATARS = [
@@ -11,22 +15,48 @@ const AVATARS = [
 
 const initials = (name) => name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase()
 
-/** Joueurs inscrits (lus via l'API). `isRegistered` ajoute « Toi » en tête de liste, en vert. */
-export default function PlayersSection({ tournament: t, isRegistered }) {
-  const { data, loading, error } = useTournamentPlayers(t.id)
+/**
+ * Joueurs inscrits (lus via l'API). `isRegistered` ajoute « Toi » en tête de liste, en vert.
+ * `canManageFictional` (administrateur, tournoi pas encore lancé) : ajout et retrait de joueurs fictifs.
+ */
+export default function PlayersSection({ tournament: t, isRegistered, canManageFictional = false, onRosterChanged }) {
+  const { data, loading, error, reload } = useTournamentPlayers(t.id)
+  const [removeError, setRemoveError] = useState(null)
 
   const players = (data ?? []).map((player, i) => ({
+    key: player.userId,
+    userId: player.userId,
     name: player.pseudo,
+    isFictional: player.isFictional,
     rank: `Inscrit n° ${player.seed ?? i + 1}`,
     avatar: AVATARS[i % AVATARS.length],
     card: 'bg-white border-encre',
   }))
   const total = players.length + (isRegistered ? 1 : 0)
 
-  const shown = players.slice(0, isRegistered ? 11 : 12)
+  // Les inscrits ont changé : on relit la liste, et la page relit le tournoi (nombre d'inscrits, lancement).
+  const rosterChanged = () => {
+    reload()
+    onRosterChanged?.()
+  }
+
+  const removeFictional = async (userId) => {
+    setRemoveError(null)
+    try {
+      await removeFictionalPlayer(t.id, userId)
+      rosterChanged()
+    } catch (e) {
+      setRemoveError(e.message)
+    }
+  }
+
+  // L'administrateur voit tous les inscrits pour pouvoir retirer n'importe quel joueur fictif.
+  const limit = canManageFictional ? Infinity : 12
+  const shown = players.slice(0, isRegistered ? limit - 1 : limit)
   const visible = isRegistered
     ? [
         {
+          key: 'toi',
           name: 'Toi',
           rank: `Inscrit n° ${total}`,
           avatar: 'bg-sarcelle text-white',
@@ -62,6 +92,19 @@ export default function PlayersSection({ tournament: t, isRegistered }) {
           La liste des inscrits est indisponible. {error.message}
         </p>
       )}
+      {canManageFictional && data && (
+        <FictionalPlayersPanel
+          tournamentId={t.id}
+          freePlaces={Math.max(t.capacity - data.length, 0)}
+          onAdded={rosterChanged}
+        />
+      )}
+      {removeError && (
+        <p role="alert" className="text-sm font-bold text-rouge-profond">
+          {removeError}
+        </p>
+      )}
+
       {data && visible.length === 0 && (
         <p className="border-2 border-dashed border-encre bg-white px-6 py-8 text-center font-semibold text-gris-texte">
           Aucun inscrit pour l'instant.
@@ -72,7 +115,7 @@ export default function PlayersSection({ tournament: t, isRegistered }) {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(200px,100%),1fr))] gap-3.5 pr-1.5">
           {visible.map((p) => (
             <div
-              key={p.name}
+              key={p.key}
               className={`flex items-center gap-3.5 border-2 px-3.5 py-3 transition duration-200 hover:-translate-x-[3px] hover:-translate-y-[3px] hover:shadow-[6px_6px_0_var(--color-rouge)] ${p.card}`}
             >
               <span
@@ -80,10 +123,24 @@ export default function PlayersSection({ tournament: t, isRegistered }) {
               >
                 {initials(p.name)}
               </span>
-              <div className="flex min-w-0 flex-col">
+              <div className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate text-base font-extrabold">{p.name}</strong>
-                <span className="text-[13px] font-bold text-gris-doux">{p.rank}</span>
+                <span className="flex items-center gap-2 text-[13px] font-bold text-gris-doux">
+                  {p.rank}
+                  {p.isFictional && <FictionalBadge />}
+                </span>
               </div>
+              {canManageFictional && p.isFictional && (
+                <button
+                  type="button"
+                  onClick={() => removeFictional(p.userId)}
+                  title="Retirer ce joueur fictif"
+                  aria-label={`Retirer le joueur fictif ${p.name}`}
+                  className="disp cut-s inline-flex size-9 flex-none cursor-pointer items-center justify-center border-0 bg-sable text-lg font-black transition hover:bg-rouge hover:text-white"
+                >
+                  ×
+                </button>
+              )}
             </div>
           ))}
           {others > 0 && (

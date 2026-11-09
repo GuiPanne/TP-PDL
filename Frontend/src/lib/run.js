@@ -29,11 +29,13 @@ export function buildRunView(data) {
   const inStage = (stage) => matches.filter((m) => m.stage === stage)
   const hasLosers = inStage('losers').length > 0
   const lastRound = {
-    winners: Math.max(0, ...inStage('winners').map((m) => m.round)),
+    // La finale décisive (conditionnelle) se joue après la grande finale : elle n'en change pas les noms.
+    winners: Math.max(0, ...inStage('winners').filter((m) => !m.isConditional).map((m) => m.round)),
     losers: Math.max(0, ...inStage('losers').map((m) => m.round)),
   }
 
-  const roundName = (m) => nameRound(m.stage, m.round, lastRound[m.stage], hasLosers)
+  const roundName = (m) =>
+    m.isConditional ? { title: 'Finale décisive', code: 'FD' } : nameRound(m.stage, m.round, lastRound[m.stage], hasLosers)
   const matchesInRound = (m) => matches.filter((o) => o.stage === m.stage && o.round === m.round).length
   const codeOf = (m) => {
     if (m.stage === 'group') return m.groupName
@@ -57,6 +59,7 @@ export function buildRunView(data) {
         userId: player?.userId ?? null,
         pseudo: player?.pseudo ?? null,
         score: player?.score ?? null,
+        isFictional: player?.isFictional ?? false,
         placeholder: player ? null : (origins.get(slotKey(m.id, slot)) ?? 'À déterminer'),
         isWinner: winnerSlot === slot,
         isLoser: Boolean(player) && winnerSlot !== null && winnerSlot !== slot,
@@ -75,7 +78,8 @@ export function buildRunView(data) {
     })
   }
 
-  const playable = matches.filter((m) => m.winnerSlot !== null || m.players.length === 2)
+  // Les byes (qualifiés d'office) ne comptent pas comme des matchs à jouer.
+  const playable = matches.filter((m) => !m.isBye && (m.winnerSlot !== null || m.players.length === 2))
   const played = playable.filter((m) => m.winnerSlot !== null)
 
   const groups = (data.groups ?? []).map((group) => ({

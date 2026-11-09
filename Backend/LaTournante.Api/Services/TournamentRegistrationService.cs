@@ -7,8 +7,6 @@ namespace LaTournante.Api.Services;
 
 public sealed class TournamentRegistrationService(AppDbContext dbContext, TimeProvider clock) : ITournamentRegistrationService
 {
-    private const string OpenStatus = "Inscriptions ouvertes";
-
     public async Task<TournamentRegistrationResponse> JoinAsync(
         int tournamentId,
         int userId,
@@ -31,7 +29,7 @@ public sealed class TournamentRegistrationService(AppDbContext dbContext, TimePr
             throw TournamentException.For("User", "Compte introuvable.", 404);
         }
 
-        EnsureRegistrationIsOpen(tournament, clock.GetUtcNow().UtcDateTime);
+        TournamentRules.EnsureRegistrationIsOpen(tournament, clock.GetUtcNow().UtcDateTime);
 
         if (tournament.Participants.Any(p => p.UserId == userId))
         {
@@ -51,27 +49,5 @@ public sealed class TournamentRegistrationService(AppDbContext dbContext, TimePr
         await transaction.CommitAsync(cancellationToken);
 
         return new TournamentRegistrationResponse(tournament.Id, userId, seed, tournament.Participants.Count, tournament.PlayerCount);
-    }
-
-    private static void EnsureRegistrationIsOpen(Tournament tournament, DateTime now)
-    {
-        var isOpen = !tournament.IsFinished
-            && string.Equals(tournament.Status.Label, OpenStatus, StringComparison.OrdinalIgnoreCase);
-
-        if (!isOpen)
-        {
-            throw TournamentException.Conflict("Les inscriptions de ce tournoi sont closes.");
-        }
-
-        // Les dates sont stockées en UTC, sans fuseau.
-        if (tournament.RegistrationClosesAt is { } closesAt && closesAt <= now)
-        {
-            throw TournamentException.Conflict("La date limite d'inscription est passée.");
-        }
-
-        if (tournament.StartsAt is { } startsAt && startsAt <= now)
-        {
-            throw TournamentException.Conflict("Le tournoi a déjà commencé.");
-        }
     }
 }
