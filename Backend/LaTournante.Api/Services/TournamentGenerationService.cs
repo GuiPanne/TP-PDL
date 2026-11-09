@@ -38,7 +38,8 @@ public sealed class TournamentGenerationService(
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        await LockTournamentAsync(tournamentId, cancellationToken);
+        // Sérialise les lancements et générations concurrents d'un même tournoi.
+        await dbContext.LockTournamentAsync(tournamentId, cancellationToken);
         var tournament = await LoadTournamentAsync(tournamentId, cancellationToken);
 
         if (tournament.IsFinished)
@@ -161,19 +162,6 @@ public sealed class TournamentGenerationService(
         return players
             .Select((player, index) => (Seed: index + 1, player.UserId))
             .ToDictionary(player => player.Seed, player => player.UserId);
-    }
-
-    private async Task LockTournamentAsync(int tournamentId, CancellationToken cancellationToken)
-    {
-        if (dbContext.Database.ProviderName != "Npgsql.EntityFrameworkCore.PostgreSQL")
-        {
-            return;
-        }
-
-        // Sérialise les lancements et générations concurrents d'un même tournoi.
-        await dbContext.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id_tournoi FROM tournoi WHERE id_tournoi = {tournamentId} FOR UPDATE",
-            cancellationToken);
     }
 
     private async Task<Tournament> LoadTournamentAsync(int tournamentId, CancellationToken cancellationToken)

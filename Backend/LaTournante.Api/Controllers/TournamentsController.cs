@@ -12,7 +12,8 @@ public sealed class TournamentsController(
     ITournamentQueryService queryService,
     IUserTournamentService userTournamentService,
     ITournamentCreationService creationService,
-    ITournamentGenerationService generationService) : ControllerBase
+    ITournamentGenerationService generationService,
+    ITournamentRegistrationService registrationService) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = Roles.Admin)]
@@ -51,6 +52,24 @@ public sealed class TournamentsController(
         return Ok(tournament);
     }
 
+    /// <summary>Le joueur connecté rejoint le tournoi (il est identifié par son jeton, jamais par le corps de la requête).</summary>
+    [HttpPost("{id:int}/participants")]
+    [Authorize]
+    [ProducesResponseType<TournamentRegistrationResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TournamentRegistrationResponse>> Join(int id, CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var registration = await registrationService.JoinAsync(id, userId, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, registration);
+    }
+
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<TournamentDetailsResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TournamentDetailsResponse>>> GetAll(CancellationToken cancellationToken)
@@ -72,6 +91,15 @@ public sealed class TournamentsController(
         }
 
         return Ok(tournament);
+    }
+
+    [HttpGet("{id:int}/players")]
+    [ProducesResponseType<IReadOnlyList<TournamentPlayerResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<TournamentPlayerResponse>>> GetPlayers(int id, CancellationToken cancellationToken)
+    {
+        var players = await queryService.GetPlayersAsync(id, cancellationToken);
+        return players is null ? NotFound() : Ok(players);
     }
 
     [HttpGet("user/{userId:int}")]
