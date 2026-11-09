@@ -31,6 +31,12 @@ export function getStatus(t) {
   return getFillPercent(t) >= 85 ? 'soon' : 'open'
 }
 
+export function matchesStatus(tournament, filter) {
+  if (!filter) return true
+  const status = getStatus(tournament)
+  return status === filter || (filter === 'open' && status === 'soon')
+}
+
 /** « places restantes » / « place restante » (sans le nombre). */
 export function placesLeftUnit(left) {
   return left > 1 ? 'places restantes' : 'place restante'
@@ -43,6 +49,14 @@ export function formatPlacesLeft(left) {
 /** « Sam. 19 déc. · 20:00 », ou « Date à venir » si le tournoi n'a pas de date de début. */
 export function formatStart(t) {
   return t.startsAt ? formatDayTime(t.startsAt) : 'Date à venir'
+}
+
+/** Compare le jour de début dans le fuseau du navigateur, comme sur les cartes. */
+export function matchesStartDate(tournament, startDate) {
+  if (!startDate) return true
+  const [year, month, day] = startDate.split('-').map(Number)
+  const date = tournament.startsAt
+  return date?.getFullYear() === year && date.getMonth() + 1 === month && date.getDate() === day
 }
 
 export function matchesSearch(t, query) {

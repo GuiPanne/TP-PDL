@@ -1,31 +1,20 @@
 import { cx } from '../../lib/cx'
+import { STATUS } from '../../lib/status'
 import Icon from '../ui/Icon'
 
-const DATE_OPTIONS = ['Toutes les dates', 'Ce week-end', 'Ce mois-ci']
-const STATUS_OPTIONS = ['Tous les statuts', 'Ouvert', 'Bientôt complet', 'Complet']
+const STATUS_OPTIONS = ['open', 'finished', 'running']
 
-function Select({ id, label, options }) {
-  return (
-    <div className="relative flex-none">
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      {/* Visuel uniquement pour l'instant (comme sur la maquette) : pas encore branché. */}
-      <select
-        id={id}
-        className="h-[58px] cursor-pointer appearance-none rounded-none border-2 border-encre bg-white pr-12 pl-5 text-[15px] font-extrabold text-encre"
-      >
-        {options.map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-      <Icon name="chevronDown" size={18} strokeWidth={3} className="pointer-events-none absolute top-5 right-4" />
-    </div>
-  )
-}
-
-/** Recherche, listes déroulantes et pastilles de catégories (celles des tournois affichés, s'il y en a). */
-export default function TournamentFilters({ query, onQueryChange, categories: available, category, onCategoryChange }) {
+export default function TournamentFilters({
+  query,
+  onQueryChange,
+  startDate,
+  onStartDateChange,
+  status,
+  onStatusChange,
+  categories: available,
+  category,
+  onCategoryChange,
+}) {
   const categories = ['Toutes', ...available]
 
   return (
@@ -45,8 +34,41 @@ export default function TournamentFilters({ query, onQueryChange, categories: av
             className="h-full min-w-0 flex-1 border-0 bg-transparent text-base font-semibold text-encre outline-0"
           />
         </div>
-        <Select id="f-date" label="Date" options={DATE_OPTIONS} />
-        <Select id="f-statut" label="Statut" options={STATUS_OPTIONS} />
+        <div className="flex h-[58px] max-w-full items-center gap-3 border-2 border-encre bg-white px-4 text-[15px] font-extrabold text-encre">
+          <label htmlFor="f-date">Date de début</label>
+          <input
+            id="f-date"
+            type="date"
+            value={startDate}
+            onChange={(e) => onStartDateChange(e.target.value)}
+            className="min-w-0 cursor-pointer"
+          />
+          {startDate && (
+            <button
+              type="button"
+              onClick={() => onStartDateChange('')}
+              aria-label="Effacer la date"
+              className="cursor-pointer text-rouge-profond underline"
+            >
+              Effacer
+            </button>
+          )}
+        </div>
+        <div className="relative flex-none">
+          <label htmlFor="f-statut" className="sr-only">Statut</label>
+          <select
+            id="f-statut"
+            value={status}
+            onChange={(e) => onStatusChange(e.target.value)}
+            className="h-[58px] cursor-pointer appearance-none rounded-none border-2 border-encre bg-white pr-12 pl-5 text-[15px] font-extrabold text-encre"
+          >
+            <option value="">Tous les statuts</option>
+            {STATUS_OPTIONS.map((value) => (
+              <option key={value} value={value}>{STATUS[value].label}</option>
+            ))}
+          </select>
+          <Icon name="chevronDown" size={18} strokeWidth={3} className="pointer-events-none absolute top-5 right-4" />
+        </div>
       </div>
 
       {available.length > 0 && (
