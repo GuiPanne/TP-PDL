@@ -20,7 +20,8 @@ public sealed class TournamentExceptionHandler(IProblemDetailsService problemDet
 
         var problem = new ValidationProblemDetails(tournamentException.Errors)
         {
-            Status = tournamentException.StatusCode
+            Status = tournamentException.StatusCode,
+            Detail = string.Join(" ", tournamentException.Errors.Values.SelectMany(messages => messages).Distinct())
         };
 
         await problemDetailsService.WriteAsync(new ProblemDetailsContext
