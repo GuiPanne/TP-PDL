@@ -105,6 +105,9 @@ export default function UserMenu() {
                 <Link to="/profil" role="menuitem" onClick={close} className={ITEM}>
                   <Icon name="user" size={22} /> Mon profil
                 </Link>
+                <Link to="/profil/a-venir" role="menuitem" onClick={close} className={ITEM}>
+                  <Icon name="calendar" size={22} /> Mes tournois à venir
+                </Link>
                 <Link to="/profil/historique" role="menuitem" onClick={close} className={ITEM}>
                   <Icon name="trophy" size={22} /> Mes tournois
                 </Link>

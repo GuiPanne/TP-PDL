@@ -10,6 +10,12 @@ export function isStarted(t) {
   return t.isFinished || ['en cours', 'terminé'].includes(normalize(t.status))
 }
 
+/** Tournois pas encore lancés, du plus proche au plus lointain (sans date en dernier). */
+export function getUpcoming(tournaments) {
+  const time = (t) => t.startsAt?.getTime() ?? Infinity
+  return tournaments.filter((t) => !isStarted(t)).sort((a, b) => time(a) - time(b) || a.title.localeCompare(b.title))
+}
+
 /** Places libres, ou null si on ne connaît pas le nombre d'inscrits. */
 export function getPlacesLeft(t, extra = 0) {
   if (t.registered === null) return null

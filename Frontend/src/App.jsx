@@ -6,6 +6,7 @@ import CreateTournamentPage from './pages/CreateTournamentPage'
 import HistoryPage from './pages/HistoryPage'
 import ProfileLayout from './pages/ProfileLayout'
 import ProfilePage from './pages/ProfilePage'
+import UpcomingPage from './pages/UpcomingPage'
 import TournamentPage from './pages/TournamentPage'
 import TournamentsPage from './pages/TournamentsPage'
 
@@ -22,6 +23,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route path="profil" element={<ProfileLayout />}>
             <Route index element={<ProfilePage />} />
+            <Route path="a-venir" element={<UpcomingPage />} />
             <Route path="historique" element={<HistoryPage />} />
           </Route>
         </Route>

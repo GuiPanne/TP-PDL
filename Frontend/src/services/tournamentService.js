@@ -3,6 +3,7 @@
 // Routes du backend (TournamentsController) :
 //   GET  /api/tournaments                tous les tournois publics, quel que soit leur statut
 //   GET  /api/tournaments/{id}           détail d'un tournoi (404 s'il n'existe pas)
+//   GET  /api/tournaments/me/upcoming    (connecté) mes tournois à venir : inscrit, pas encore lancés, du plus proche au plus lointain
 //   POST /api/tournaments                création, renvoie 201 (400 si le corps est invalide)
 //   POST /api/tournaments/{id}/start     lance le tournoi : génère les poules, ou l'arbre sans poules
 //   POST /api/tournaments/{id}/bracket   génère l'arbre après les poules (409 s'il reste des matchs à jouer)
@@ -17,6 +18,12 @@ import { request } from './http'
 
 export async function getTournaments(signal) {
   const tournaments = await request('/api/tournaments', { signal })
+  return tournaments.map(toTournament)
+}
+
+/** Tournois à venir du joueur connecté (identifié par son jeton). */
+export async function getMyUpcomingTournaments(signal) {
+  const tournaments = await request('/api/tournaments/me/upcoming', { signal })
   return tournaments.map(toTournament)
 }
 
