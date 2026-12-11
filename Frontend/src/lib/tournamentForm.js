@@ -1,5 +1,6 @@
 // Règles du formulaire de création, alignées sur la base :
 // - Tournoi : nom VARCHAR(50), description VARCHAR(100), date_deb, date_fin, nb_joueurs, a_poule, a_loser_bracket,
+//   Id_Jeu (un jeu de la table Jeu, choisi dans une liste),
 //   et Id_Statut (obligatoire, mais pas saisi : un nouveau tournoi démarre « Inscriptions ouvertes ») ;
 // - Poule : nb_joueur_qualifie (un nombre de poules et de qualifiés par poule si a_poule) ;
 // - Arbre : type, déduit de l'option loser bracket ;
@@ -17,6 +18,7 @@ export const NEW_TOURNAMENT_STATUS = 'Inscriptions ouvertes'
 export const INITIAL_VALUES = {
   name: '',
   description: '',
+  gameId: '',
   startsAt: '',
   endsAt: '',
   playerCount: '16',
@@ -34,6 +36,8 @@ export function validate(values) {
   const playerCount = Number(values.playerCount)
 
   if (!name) errors.name = 'Donne un nom au tournoi.'
+
+  if (!values.gameId) errors.gameId = 'Choisis le jeu du tournoi.'
 
   if (!values.startsAt) errors.startsAt = 'Choisis la date de début.'
   else if (new Date(values.startsAt) <= new Date()) errors.startsAt = 'La date de début doit être dans le futur.'
@@ -122,6 +126,7 @@ export function toPayload(values) {
   return {
     name: values.name.trim(),
     description: values.description.trim() || null,
+    gameId: Number(values.gameId),
     startsAt: values.startsAt,
     endsAt: values.endsAt || null,
     playerCount: Number(values.playerCount),

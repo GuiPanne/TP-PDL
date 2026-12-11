@@ -20,6 +20,8 @@ internal static class TournamentDetailsProjection
             tournament.EndsAt,
             tournament.Status.Label,
             tournament.Participants.Count,
+            tournament.GameId,
+            tournament.Game != null ? tournament.Game.Name : null,
             tournament.IsPublic,
             tournament.OrganizerId);
 

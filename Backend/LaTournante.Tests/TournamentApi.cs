@@ -19,6 +19,10 @@ internal sealed class TournamentApi(bool seedStatus = true) : WebApplicationFact
     /// <summary>Secret de signature des jetons dans les tests (32 caractères minimum).</summary>
     internal const string JwtKey = "cle-de-test-uniquement-0123456789-abcdef";
 
+    /// <summary>Jeu présent en base dans chaque test, utilisé par le corps de création par défaut.</summary>
+    internal const int GameId = 5;
+    internal const string GameName = "Street Fighter 6";
+
     /// <summary>Client sans jeton : un visiteur anonyme.</summary>
     internal HttpClient Client()
     {
@@ -106,6 +110,8 @@ internal sealed class TournamentApi(bool seedStatus = true) : WebApplicationFact
 
         dbContext.TournamentStatuses.Add(new TournamentStatus { Id = 23, Label = "En cours" });
         dbContext.TournamentStatuses.Add(new TournamentStatus { Id = 31, Label = "Terminé" });
+        dbContext.Games.Add(new Game { Id = GameId, Name = GameName });
+        dbContext.Games.Add(new Game { Id = 6, Name = "Overwatch 2" });
         dbContext.Set<User>().AddRange(Enumerable.Range(1, 32).Select(playerId => new User
         {
             Id = playerId,

@@ -18,6 +18,7 @@ public sealed record UserTournamentResponse(
     int RegisteredCount,
     bool IsPublic,
     int? OrganizerId,
-    string? Category,
+    int? GameId,
+    string? Game,
     int? Seed,
     int? FinalRank);

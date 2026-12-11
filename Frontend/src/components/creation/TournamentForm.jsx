@@ -15,8 +15,9 @@ import ToggleCard from '../ui/ToggleCard'
 /**
  * Les trois blocs du formulaire. L'état vit dans la page : ici on affiche
  * les valeurs, on remonte les changements, et on montre les erreurs voulues.
+ * `games` : la liste des jeux chargée par useGames ({ data, loading, error }).
  */
-export default function TournamentForm({ id, values, errors, onChange, onBlur, onSubmit }) {
+export default function TournamentForm({ id, values, errors, games, onChange, onBlur, onSubmit }) {
   const text = (name) => ({
     name,
     value: values[name],
@@ -26,6 +27,12 @@ export default function TournamentForm({ id, values, errors, onChange, onBlur, o
   })
 
   const playersPerGroup = getPlayersPerGroup(values)
+  const gameOptions = games.data ?? []
+  const gameHint = games.loading
+    ? 'Chargement de la liste des jeux…'
+    : games.error
+      ? 'La liste des jeux est indisponible, réessaie plus tard.'
+      : undefined
 
   return (
     <form id={id} noValidate onSubmit={onSubmit} className="flex min-w-0 flex-[999_1_600px] flex-col gap-[56px]">
@@ -42,6 +49,21 @@ export default function TournamentForm({ id, values, errors, onChange, onBlur, o
           required
           {...text('name')}
         />
+        <Field
+          id="jeu"
+          label="Jeu"
+          as="select"
+          required
+          disabled={games.loading || Boolean(games.error)}
+          hint={gameHint}
+          className="cursor-pointer disabled:cursor-not-allowed"
+          {...text('gameId')}
+        >
+          <option value="">Choisis un jeu</option>
+          {gameOptions.map((game) => (
+            <option key={game.id} value={String(game.id)}>{game.name}</option>
+          ))}
+        </Field>
         <Field
           id="description"
           label="Description"

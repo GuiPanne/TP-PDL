@@ -18,8 +18,9 @@ function Row({ icon, label, value }) {
 }
 
 /** Récapitulatif en direct à côté du formulaire, avec le bouton de création. */
-export default function SummaryPanel({ values, formId, pending = false }) {
+export default function SummaryPanel({ values, games = [], formId, pending = false }) {
   const players = Number(values.playerCount)
+  const game = games.find((g) => String(g.id) === values.gameId)
   const bracket = getBracketInfo(values)
 
   return (
@@ -41,6 +42,7 @@ export default function SummaryPanel({ values, formId, pending = false }) {
             </div>
 
             <div className="flex flex-col gap-2.5">
+              <Row icon="trophy" label="Jeu" value={game?.name} />
               <Row icon="calendar" label="Début" value={formatDateTime(values.startsAt)} />
               <Row icon="clock" label="Fin" value={formatDateTime(values.endsAt)} />
               <Row

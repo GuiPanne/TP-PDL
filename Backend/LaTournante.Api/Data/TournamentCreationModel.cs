@@ -13,10 +13,17 @@ internal static class TournamentCreationModel
         tournament.HasOne<User>().WithMany().HasForeignKey(x => x.OrganizerId).OnDelete(DeleteBehavior.Restrict);
         tournament.Property(x => x.StartsAt).HasColumnType("timestamp without time zone");
         tournament.Property(x => x.EndsAt).HasColumnType("timestamp without time zone");
-        tournament.Property(x => x.Category).HasColumnName("categorie").HasMaxLength(50);
-        tournament.Property(x => x.Game).HasColumnName("jeu").HasMaxLength(50);
+        tournament.Property(x => x.GameId).HasColumnName("id_jeu");
+        tournament.HasOne(x => x.Game).WithMany().HasForeignKey(x => x.GameId).OnDelete(DeleteBehavior.Restrict);
         tournament.Property(x => x.Location).HasColumnName("lieu").HasMaxLength(100);
         tournament.Property(x => x.RegistrationClosesAt).HasColumnName("date_cloture_inscriptions").HasColumnType("timestamp without time zone");
+
+        var game = model.Entity<Game>();
+        game.ToTable("jeu");
+        game.HasKey(x => x.Id);
+        game.Property(x => x.Id).HasColumnName("id_jeu");
+        game.Property(x => x.Name).HasColumnName("nom").HasMaxLength(100);
+        game.HasIndex(x => x.Name).IsUnique();
 
         var user = model.Entity<User>();
         user.ToTable("utilisateur");

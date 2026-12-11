@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CATEGORY_PATTERNS, DEFAULT_PATTERN, STATUS } from '../../lib/status'
+import { STATUS, getCardPattern } from '../../lib/status'
 import { formatPlacesLeft, formatStart, getFillPercent, getPlacesLeft, getStatus } from '../../lib/tournaments'
 import Icon from '../ui/Icon'
 import ProgressBar from '../ui/ProgressBar'
@@ -21,10 +21,10 @@ export default function TournamentCard({ tournament: t, callToAction }) {
     >
       <div className="cut-l h-full bg-encre p-0.5 transition-colors group-hover:bg-rouge">
         <div className="cut-l-in flex h-full flex-col bg-white">
-          <div className="relative h-[150px]" style={CATEGORY_PATTERNS[t.category] ?? DEFAULT_PATTERN}>
-            {t.category && (
+          <div className="relative h-[150px]" style={getCardPattern(t.gameId)}>
+            {t.game && (
               <span className="disp absolute top-0 left-0 bg-encre py-2 pr-[18px] pl-4 text-[19px] font-extrabold text-white">
-                {t.category}
+                {t.game}
               </span>
             )}
             <StatusBadge status={status} className="absolute top-3.5 right-[30px] text-xs tracking-wide uppercase" />

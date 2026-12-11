@@ -16,10 +16,9 @@ public sealed class CreateTournamentRequest
     public DateTimeOffset? EndsAt { get; init; }
     [JsonConverter(typeof(UtcTimestampConverter))]
     public DateTimeOffset? RegistrationClosesAt { get; init; }
-    [StringLength(50)]
-    public string? Category { get; init; }
-    [StringLength(50)]
-    public string? Game { get; init; }
+    /// <summary>Identifiant d'une ligne de la table jeu (liste fournie par GET /api/games).</summary>
+    [Required(ErrorMessage = "Choisis le jeu du tournoi.")]
+    public int? GameId { get; init; }
     [StringLength(100)]
     public string? Location { get; init; }
     [Required, Range(2, 512)]

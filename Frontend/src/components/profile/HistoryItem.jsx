@@ -39,7 +39,7 @@ export default function HistoryItem({ entry }) {
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
         <h3 className="disp text-[32px] leading-none font-black break-words">{entry.name}</h3>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-gris-texte">
-          {entry.category && <Tag className="px-2.5 py-0.5 text-base">{entry.category}</Tag>}
+          {entry.game && <Tag className="px-2.5 py-0.5 text-base">{entry.game}</Tag>}
           {entry.date && (
             <span className="inline-flex items-center gap-1.5">
               <Icon name="calendar" size={16} /> {formatDate(entry.date)}

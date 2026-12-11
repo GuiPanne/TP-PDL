@@ -90,5 +90,5 @@ export function matchesDatePeriod(tournament, period, now = new Date()) {
 export function matchesSearch(t, query) {
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return `${t.title} ${t.category ?? ''} ${t.location ?? ''}`.toLowerCase().includes(q)
+  return `${t.title} ${t.game ?? ''} ${t.location ?? ''}`.toLowerCase().includes(q)
 }

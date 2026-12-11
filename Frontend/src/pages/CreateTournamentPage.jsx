@@ -7,6 +7,7 @@ import Icon from '../components/ui/Icon'
 import SpeedLines from '../components/ui/SpeedLines'
 import Tag from '../components/ui/Tag'
 import { useCreateTournament } from '../hooks/useCreateTournament'
+import { useGames } from '../hooks/useGames'
 import { INITIAL_VALUES, toPayload, validate } from '../lib/tournamentForm'
 
 const FORM_ID = 'formulaire-tournoi'
@@ -14,6 +15,7 @@ const FORM_ID = 'formulaire-tournoi'
 // Identifiant des champs, dans l'ordre de la page (pour mettre le focus sur le premier en erreur).
 const FIELD_IDS = {
   name: 'nom',
+  gameId: 'jeu',
   startsAt: 'date-debut',
   endsAt: 'date-fin',
   playerCount: 'joueurs',
@@ -27,6 +29,7 @@ export default function CreateTournamentPage() {
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const { created, create, reset, pending, error } = useCreateTournament()
+  const games = useGames()
 
   const errors = validate(values)
   const visibleErrors = Object.fromEntries(
@@ -105,11 +108,12 @@ export default function CreateTournamentPage() {
             id={FORM_ID}
             values={values}
             errors={visibleErrors}
+            games={games}
             onChange={handleChange}
             onBlur={handleBlur}
             onSubmit={handleSubmit}
           />
-          <SummaryPanel values={values} formId={FORM_ID} pending={pending} />
+          <SummaryPanel values={values} games={games.data ?? []} formId={FORM_ID} pending={pending} />
         </div>
       )}
     </>

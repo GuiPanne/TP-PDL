@@ -35,7 +35,7 @@ export default function FeaturedTournament({ tournament: t }) {
         <div className="relative flex min-w-0 flex-[1_1_500px] flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <Tag tone="or" className="px-4 py-[7px] text-lg font-black">À la une</Tag>
-            {t.category && <Tag tone="verre" className="px-4 py-[7px] text-lg">{t.category}</Tag>}
+            {t.game && <Tag tone="verre" className="px-4 py-[7px] text-lg">{t.game}</Tag>}
             <StatusBadge status="open" label="Inscriptions ouvertes" pulse />
           </div>
 

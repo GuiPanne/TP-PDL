@@ -67,6 +67,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IHealthService, HealthService>();
 builder.Services.AddScoped<ITournamentQueryService, TournamentQueryService>();
 builder.Services.AddScoped<IUserTournamentService, UserTournamentService>();
+builder.Services.AddScoped<IGameService, GameService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TournamentDrawBuilder>();
 builder.Services.AddScoped<ITournamentCreationService, TournamentCreationService>();

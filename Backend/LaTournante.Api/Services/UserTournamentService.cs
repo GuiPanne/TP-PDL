@@ -27,7 +27,8 @@ public sealed class UserTournamentService(AppDbContext dbContext) : IUserTournam
                 participant.Tournament.Participants.Count,
                 participant.Tournament.IsPublic,
                 participant.Tournament.OrganizerId,
-                participant.Tournament.Category,
+                participant.Tournament.GameId,
+                participant.Tournament.Game != null ? participant.Tournament.Game.Name : null,
                 participant.Seed,
                 participant.FinalRank))
             .ToListAsync(cancellationToken);

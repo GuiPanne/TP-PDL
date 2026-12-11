@@ -24,6 +24,9 @@ function Select({ id, label, value, onChange, children }) {
   )
 }
 
+/** Valeur du filtre de jeu quand aucun jeu n'est choisi. */
+export const ALL_GAMES = 'Tous les jeux'
+
 export default function TournamentFilters({
   query,
   onQueryChange,
@@ -31,11 +34,11 @@ export default function TournamentFilters({
   onDatePeriodChange,
   status,
   onStatusChange,
-  categories: available,
-  category,
-  onCategoryChange,
+  games: available,
+  game,
+  onGameChange,
 }) {
-  const categories = ['Toutes', ...available]
+  const games = [ALL_GAMES, ...available]
 
   return (
     <>
@@ -68,15 +71,15 @@ export default function TournamentFilters({
       </div>
 
       {available.length > 0 && (
-        <div role="group" aria-label="Catégories" className="flex flex-wrap gap-2.5">
-          {categories.map((label) => {
-            const active = category === label
+        <div role="group" aria-label="Jeux" className="flex flex-wrap gap-2.5">
+          {games.map((label) => {
+            const active = game === label
             return (
               <button
                 key={label}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onCategoryChange(label)}
+                onClick={() => onGameChange(label)}
                 className={cx(
                   'disp cut-s h-12 cursor-pointer border-0 px-6 text-[21px] font-extrabold transition duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5',
                   active ? 'bg-rouge text-white' : 'bg-sable text-encre',
