@@ -57,12 +57,34 @@ export function formatStart(t) {
   return t.startsAt ? formatDayTime(t.startsAt) : 'Date à venir'
 }
 
-/** Compare le jour de début dans le fuseau du navigateur, comme sur les cartes. */
-export function matchesStartDate(tournament, startDate) {
-  if (!startDate) return true
-  const [year, month, day] = startDate.split('-').map(Number)
+/** Périodes du filtre « Date » : la valeur vide veut dire toutes les dates. */
+export const DATE_PERIODS = [
+  { value: '', label: 'Toutes les dates' },
+  { value: 'weekend', label: 'Ce week-end' },
+  { value: 'month', label: 'Ce mois-ci' },
+]
+
+/** Samedi 00:00 et lundi 00:00 du week-end en cours (ou du prochain, en semaine), dans le fuseau du navigateur. */
+function weekendBounds(now) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  const day = start.getDay() // 0 dimanche … 6 samedi
+  start.setDate(start.getDate() + (day === 0 ? -1 : 6 - day))
+  const end = new Date(start)
+  end.setDate(end.getDate() + 2)
+  return [start, end]
+}
+
+/** Le tournoi commence dans la période choisie (« weekend », « month »), dans le fuseau du navigateur. */
+export function matchesDatePeriod(tournament, period, now = new Date()) {
+  if (!period) return true
   const date = tournament.startsAt
-  return date?.getFullYear() === year && date.getMonth() + 1 === month && date.getDate() === day
+  if (!date) return false
+  if (period === 'month') return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()
+  if (period === 'weekend') {
+    const [start, end] = weekendBounds(now)
+    return date >= start && date < end
+  }
+  return true
 }
 
 export function matchesSearch(t, query) {

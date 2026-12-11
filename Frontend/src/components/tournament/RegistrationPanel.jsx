@@ -42,14 +42,25 @@ function Confirmation({ detail }) {
 
 /**
  * Bloc d'inscription : places, jauge (si le nombre d'inscrits est connu), bouton.
- * `closed` : le tournoi est lancé, on ne peut plus s'inscrire.
+ * `mySeed` : place du compte connecté s'il est inscrit, null sinon (0 si sa place est inconnue).
+ * `closed` : le tournoi est lancé, on ne peut plus s'inscrire ni se désinscrire.
+ * `pending` : une inscription ou désinscription est en cours ; `error` : message du refus de l'API.
  */
-export default function RegistrationPanel({ tournament: t, isRegistered, onRegister, onUnregister, closed = false }) {
-  const extra = isRegistered ? 1 : 0
-  const left = getPlacesLeft(t, extra)
+export default function RegistrationPanel({
+  tournament: t,
+  mySeed = null,
+  isAuthenticated = false,
+  onRegister,
+  onUnregister,
+  pending = false,
+  error = null,
+  closed = false,
+}) {
+  const isRegistered = mySeed !== null
+  const left = getPlacesLeft(t)
   const status = getStatus(t)
   const isFull = status === 'full' && !isRegistered
-  const isUnavailable = isFull || (closed && !isRegistered)
+  const isUnavailable = isFull || closed || pending
   const deadline = t.registrationDeadline ?? t.startsAt
 
   return (
@@ -72,9 +83,9 @@ export default function RegistrationPanel({ tournament: t, isRegistered, onRegis
             {left !== null && (
               <div className="flex flex-col gap-2.5">
                 <strong className="text-[15px] font-extrabold">
-                  {t.registered + extra} / {t.capacity} inscrits
+                  {t.registered} / {t.capacity} inscrits
                 </strong>
-                <ProgressBar percent={getFillPercent(t, extra)} className="h-3" />
+                <ProgressBar percent={getFillPercent(t)} className="h-3" />
               </div>
             )}
 
@@ -87,28 +98,50 @@ export default function RegistrationPanel({ tournament: t, isRegistered, onRegis
 
             {isRegistered ? (
               <div className="flex flex-col gap-3.5">
-                <Confirmation detail={left === null ? `Tournoi de ${t.capacity} joueurs` : `Place n° ${t.registered + 1} sur ${t.capacity}`} />
-                <Button variant="soft" onClick={onUnregister} className="h-[54px] text-[22px]">
-                  Annuler mon inscription
-                </Button>
+                <Confirmation detail={mySeed > 0 ? `Place n° ${mySeed} sur ${t.capacity}` : `Tournoi de ${t.capacity} joueurs`} />
+                {!closed && (
+                  <Button
+                    variant="soft"
+                    onClick={onUnregister}
+                    disabled={pending}
+                    className="h-[54px] text-[22px] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {pending ? 'Désinscription…' : 'Annuler mon inscription'}
+                  </Button>
+                )}
               </div>
+            ) : isAuthenticated ? (
+              <Button
+                onClick={onRegister}
+                disabled={isUnavailable}
+                className="h-[66px] text-3xl font-black disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {closed ? 'Inscriptions closes' : isFull ? 'Tournoi complet' : pending ? 'Inscription…' : "S'inscrire au tournoi"}
+                {!isUnavailable && <Icon name="arrowRight" size={26} strokeWidth={3} />}
+              </Button>
             ) : (
               <div className="flex flex-col gap-3.5">
                 <Button
-                  onClick={onRegister}
-                  disabled={isUnavailable}
-                  className="h-[66px] text-3xl font-black disabled:cursor-not-allowed disabled:opacity-50"
+                  as={Link}
+                  to="/connexion"
+                  className="h-[66px] text-3xl font-black"
                 >
-                  {closed ? 'Inscriptions closes' : isFull ? 'Tournoi complet' : "S'inscrire au tournoi"}
-                  {!isUnavailable && <Icon name="arrowRight" size={26} strokeWidth={3} />}
+                  Se connecter pour s'inscrire
+                  <Icon name="arrowRight" size={26} strokeWidth={3} />
                 </Button>
                 <p className="text-center text-sm leading-normal font-semibold text-gris-texte">
-                  Tu dois être connecté·e pour valider ton inscription.{' '}
-                  <Link to="/connexion" className="font-extrabold text-rouge-profond underline">
-                    Connexion
+                  Pas encore de compte ?{' '}
+                  <Link to="/inscription" className="font-extrabold text-rouge-profond underline">
+                    Inscris-toi sur le site
                   </Link>
                 </p>
               </div>
+            )}
+
+            {error && (
+              <p role="alert" className="text-center text-sm font-bold text-rouge-profond">
+                {error}
+              </p>
             )}
           </div>
         </div>

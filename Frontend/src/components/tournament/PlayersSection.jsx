@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useTournamentPlayers } from '../../hooks/useTournamentPlayers'
 import { removeFictionalPlayer } from '../../services/tournamentService'
 import FictionalBadge from '../ui/FictionalBadge'
 import SectionTitle from '../ui/SectionTitle'
@@ -16,23 +15,30 @@ const AVATARS = [
 const initials = (name) => name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase()
 
 /**
- * Joueurs inscrits (lus via l'API). `isRegistered` ajoute « Toi » en tête de liste, en vert.
- * `canManageFictional` (administrateur, tournoi pas encore lancé) : ajout et retrait de joueurs fictifs.
+ * Joueurs inscrits (`players` : la ressource { data, loading, error, reload } lue par la page).
+ * Le compte connecté (`currentUserId`) apparaît en tête de liste, en vert.
+ * `canManageFictional` (organisateur, tournoi pas encore lancé) : ajout et retrait de joueurs fictifs.
  */
-export default function PlayersSection({ tournament: t, isRegistered, canManageFictional = false, onRosterChanged }) {
-  const { data, loading, error, reload } = useTournamentPlayers(t.id)
+export default function PlayersSection({ tournament: t, players: resource, currentUserId = null, canManageFictional = false, onRosterChanged }) {
+  const { data, loading, error, reload } = resource
   const [removeError, setRemoveError] = useState(null)
 
-  const players = (data ?? []).map((player, i) => ({
-    key: player.userId,
-    userId: player.userId,
-    name: player.pseudo,
-    isFictional: player.isFictional,
-    rank: `Inscrit n° ${player.seed ?? i + 1}`,
-    avatar: AVATARS[i % AVATARS.length],
-    card: 'bg-white border-encre',
-  }))
-  const total = players.length + (isRegistered ? 1 : 0)
+  const all = (data ?? []).map((player, i) => {
+    const isMe = player.userId === currentUserId
+    return {
+      key: player.userId,
+      userId: player.userId,
+      name: isMe ? `${player.pseudo} (toi)` : player.pseudo,
+      isFictional: player.isFictional,
+      rank: `Inscrit n° ${player.seed ?? i + 1}`,
+      avatar: isMe ? 'bg-sarcelle text-white' : AVATARS[i % AVATARS.length],
+      card: isMe ? 'bg-sarcelle-pale border-sarcelle' : 'bg-white border-encre',
+      isMe,
+    }
+  })
+  // Le compte connecté passe en premier, les autres gardent l'ordre des seeds.
+  const players = [...all.filter((p) => p.isMe), ...all.filter((p) => !p.isMe)]
+  const total = players.length
 
   // Les inscrits ont changé : on relit la liste, et la page relit le tournoi (nombre d'inscrits, lancement).
   const rosterChanged = () => {
@@ -50,21 +56,8 @@ export default function PlayersSection({ tournament: t, isRegistered, canManageF
     }
   }
 
-  // L'administrateur voit tous les inscrits pour pouvoir retirer n'importe quel joueur fictif.
-  const limit = canManageFictional ? Infinity : 12
-  const shown = players.slice(0, isRegistered ? limit - 1 : limit)
-  const visible = isRegistered
-    ? [
-        {
-          key: 'toi',
-          name: 'Toi',
-          rank: `Inscrit n° ${total}`,
-          avatar: 'bg-sarcelle text-white',
-          card: 'bg-sarcelle-pale border-sarcelle',
-        },
-        ...shown,
-      ]
-    : shown
+  // L'organisateur voit tous les inscrits pour pouvoir retirer n'importe quel joueur fictif.
+  const visible = players.slice(0, canManageFictional ? Infinity : 12)
 
   const others = total - visible.length
 
@@ -121,7 +114,7 @@ export default function PlayersSection({ tournament: t, isRegistered, canManageF
               <span
                 className={`disp cut-s inline-flex size-12 flex-none items-center justify-center text-2xl font-black ${p.avatar}`}
               >
-                {initials(p.name)}
+                {initials(p.name.replace(' (toi)', ''))}
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <strong className="truncate text-base font-extrabold">{p.name}</strong>

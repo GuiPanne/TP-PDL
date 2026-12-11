@@ -50,4 +50,33 @@ public sealed class TournamentRegistrationService(AppDbContext dbContext, TimePr
 
         return new TournamentRegistrationResponse(tournament.Id, userId, seed, tournament.Participants.Count, tournament.PlayerCount);
     }
+
+    public async Task LeaveAsync(int tournamentId, int userId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await dbContext.LockTournamentAsync(tournamentId, cancellationToken);
+
+        var tournament = await dbContext.Tournaments
+            .Include(t => t.Status)
+            .Include(t => t.Participants)
+            .SingleOrDefaultAsync(t => t.Id == tournamentId && t.IsPublic, cancellationToken)
+            ?? throw TournamentException.For("Id", "Tournoi introuvable.", 404);
+
+        TournamentRules.EnsureRegistrationIsOpen(tournament, clock.GetUtcNow().UtcDateTime);
+
+        var participant = tournament.Participants.SingleOrDefault(p => p.UserId == userId)
+            ?? throw TournamentException.For("UserId", "Tu n'es pas inscrit à ce tournoi.", 404);
+
+        // Les seeds restent 1..N sans trou : le lancement l'exige.
+        foreach (var other in tournament.Participants.Where(p => p.Seed > participant.Seed))
+        {
+            other.Seed--;
+        }
+
+        tournament.Participants.Remove(participant);
+        dbContext.TournamentParticipants.Remove(participant);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
 }

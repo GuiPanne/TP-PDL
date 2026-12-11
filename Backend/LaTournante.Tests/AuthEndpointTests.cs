@@ -332,7 +332,7 @@ public sealed class AuthEndpointTests
     // ---------- Protection des routes administrateur ----------
 
     [Fact]
-    public async Task CreateTournament_IsReservedToAdministrators()
+    public async Task CreateTournament_IsOpenToAnyConnectedAccount()
     {
         using var api = new TournamentApi();
         using var anonymous = api.Client();
@@ -345,18 +345,21 @@ public sealed class AuthEndpointTests
         using var asAdmin = await admin.PostAsJsonAsync("/api/tournaments", payload);
 
         Assert.Equal(HttpStatusCode.Unauthorized, withoutToken.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, asPlayer.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, asPlayer.StatusCode);
         Assert.Equal(HttpStatusCode.Created, asAdmin.StatusCode);
     }
 
     [Theory]
-    [InlineData("/api/tournaments/1/start")]
-    [InlineData("/api/tournaments/1/bracket")]
-    public async Task StartAndBracket_AreReservedToAdministrators(string route)
+    [InlineData("start")]
+    [InlineData("bracket")]
+    public async Task StartAndBracket_AreReservedToTheOrganizerAndAdministrators(string action)
     {
         using var api = new TournamentApi();
         using var anonymous = api.Client();
         using var player = api.UserClient();
+        using var admin = api.AdminClient();
+        var created = await TournamentCreationEndpointTests.Create(admin, TournamentCreationEndpointTests.Payload());
+        var route = $"/api/tournaments/{created.Id}/{action}";
 
         using var withoutToken = await anonymous.PostAsync(route, null);
         using var asPlayer = await player.PostAsync(route, null);

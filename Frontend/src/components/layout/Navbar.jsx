@@ -8,7 +8,7 @@ import UserMenu from './UserMenu'
 const LINK = 'disp cut-s px-[22px] py-3 text-xl font-extrabold transition duration-200'
 
 export default function Navbar() {
-  const { isAuthenticated, isAdmin } = useAuth()
+  const { isAuthenticated } = useAuth()
   const isCreating = useMatch('/tournois/nouveau') !== null
 
   return (
@@ -26,8 +26,8 @@ export default function Navbar() {
           >
             Tournois
           </NavLink>
-          {/* La création de tournoi est réservée aux administrateurs (le serveur refuse les autres). */}
-          {isAdmin && (
+          {/* Tout compte connecté peut créer un tournoi : il en devient l'organisateur. */}
+          {isAuthenticated && (
             <NavLink
               to="/tournois/nouveau"
               className={({ isActive }) => cx(LINK, isActive ? 'bg-encre text-white' : 'text-encre hover:bg-sable')}

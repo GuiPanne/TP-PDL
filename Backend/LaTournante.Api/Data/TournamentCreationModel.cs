@@ -9,6 +9,8 @@ internal static class TournamentCreationModel
     {
         var tournament = model.Entity<Tournament>();
         tournament.Property(x => x.IsPublic).HasColumnName("est_public");
+        tournament.Property(x => x.OrganizerId).HasColumnName("id_createur");
+        tournament.HasOne<User>().WithMany().HasForeignKey(x => x.OrganizerId).OnDelete(DeleteBehavior.Restrict);
         tournament.Property(x => x.StartsAt).HasColumnType("timestamp without time zone");
         tournament.Property(x => x.EndsAt).HasColumnType("timestamp without time zone");
         tournament.Property(x => x.GameId).HasColumnName("id_jeu");

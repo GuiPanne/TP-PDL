@@ -83,7 +83,7 @@ public sealed class DemoTournamentEndpointTests
     }
 
     [Fact]
-    public async Task AddFictionalPlayers_IsReservedToAdministrators()
+    public async Task AddFictionalPlayers_IsReservedToTheOrganizerAndAdministrators()
     {
         using var api = new TournamentApi();
         var tournamentId = await CreateTournament(api, capacity: 2);
@@ -202,7 +202,7 @@ public sealed class DemoTournamentEndpointTests
     }
 
     [Fact]
-    public async Task Result_IsValidatedAndReservedToAdministrators()
+    public async Task Result_IsValidatedAndReservedToTheOrganizerAndAdministrators()
     {
         using var api = new TournamentApi();
         var tournamentId = await CreateTournament(api, capacity: 4);
@@ -368,14 +368,17 @@ public sealed class DemoTournamentEndpointTests
     }
 
     [Fact]
-    public async Task Suggestions_AreReservedToAdministrators()
+    public async Task Suggestions_RequireAConnectedAccount()
     {
         using var api = new TournamentApi();
+        using var anonymous = api.Client();
         using var player = api.UserClient();
 
-        using var response = await player.GetAsync("/api/tournaments/fictional-players/suggestions?count=3");
+        using var withoutToken = await anonymous.GetAsync("/api/tournaments/fictional-players/suggestions?count=3");
+        using var asPlayer = await player.GetAsync("/api/tournaments/fictional-players/suggestions?count=3");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, withoutToken.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, asPlayer.StatusCode);
     }
 
     [Fact]

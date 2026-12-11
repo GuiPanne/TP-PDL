@@ -7,23 +7,47 @@ namespace LaTournante.Api.Services;
 
 public sealed class UserTournamentService(AppDbContext dbContext) : IUserTournamentService
 {
-    public async Task<IReadOnlyList<TournamentDetailsResponse>> GetForUserAsync(int userId, CancellationToken cancellationToken) =>
-        await ToResponses(TournamentsOf(userId), cancellationToken);
+    public async Task<IReadOnlyList<UserTournamentResponse>> GetForUserAsync(int userId, CancellationToken cancellationToken) =>
+        await dbContext.TournamentParticipants
+            .AsNoTracking()
+            .Where(participant => participant.UserId == userId)
+            .OrderBy(participant => participant.Tournament.StartsAt ?? DateTime.MaxValue)
+            .ThenBy(participant => participant.Tournament.Name)
+            .Select(participant => new UserTournamentResponse(
+                participant.Tournament.Id,
+                participant.Tournament.Name,
+                participant.Tournament.Description,
+                participant.Tournament.StartsAt,
+                participant.Tournament.IsFinished,
+                participant.Tournament.PlayerCount,
+                participant.Tournament.HasGroups,
+                participant.Tournament.HasLosersBracket,
+                participant.Tournament.EndsAt,
+                participant.Tournament.Status.Label,
+                participant.Tournament.Participants.Count,
+                participant.Tournament.IsPublic,
+                participant.Tournament.OrganizerId,
+                participant.Tournament.GameId,
+                participant.Tournament.Game != null ? participant.Tournament.Game.Name : null,
+                participant.Seed,
+                participant.FinalRank))
+            .ToListAsync(cancellationToken);
 
     // « À venir » = pas encore lancé : ni terminé, ni en cours (les inscriptions peuvent encore être ouvertes ou closes).
     public async Task<IReadOnlyList<TournamentDetailsResponse>> GetUpcomingForUserAsync(int userId, CancellationToken cancellationToken) =>
         await ToResponses(
-            TournamentsOf(userId).Where(tournament =>
-                !tournament.IsFinished
-                && tournament.Status.Label != TournamentRules.RunningStatus
-                && tournament.Status.Label != TournamentRules.FinishedStatus),
+            dbContext.TournamentParticipants
+                .AsNoTracking()
+                .Where(participant => participant.UserId == userId)
+                .Select(participant => participant.Tournament)
+                .Where(tournament =>
+                    !tournament.IsFinished
+                    && tournament.Status.Label != TournamentRules.RunningStatus
+                    && tournament.Status.Label != TournamentRules.FinishedStatus),
             cancellationToken);
 
-    private IQueryable<Tournament> TournamentsOf(int userId) =>
-        dbContext.TournamentParticipants
-            .AsNoTracking()
-            .Where(participant => participant.UserId == userId)
-            .Select(participant => participant.Tournament);
+    public async Task<IReadOnlyList<TournamentDetailsResponse>> GetCreatedByAsync(int userId, CancellationToken cancellationToken) =>
+        await ToResponses(dbContext.Tournaments.AsNoTracking().Where(tournament => tournament.OrganizerId == userId), cancellationToken);
 
     private static async Task<IReadOnlyList<TournamentDetailsResponse>> ToResponses(
         IQueryable<Tournament> tournaments,
@@ -31,19 +55,6 @@ public sealed class UserTournamentService(AppDbContext dbContext) : IUserTournam
         await tournaments
             .OrderBy(tournament => tournament.StartsAt ?? DateTime.MaxValue)
             .ThenBy(tournament => tournament.Name)
-            .Select(tournament => new TournamentDetailsResponse(
-                tournament.Id,
-                tournament.Name,
-                tournament.Description,
-                tournament.StartsAt,
-                tournament.IsFinished,
-                tournament.PlayerCount,
-                tournament.HasGroups,
-                tournament.HasLosersBracket,
-                tournament.EndsAt,
-                tournament.Status.Label,
-                tournament.Participants.Count,
-                tournament.GameId,
-                tournament.Game != null ? tournament.Game.Name : null))
+            .Select(TournamentDetailsProjection.ToDetails)
             .ToListAsync(cancellationToken);
 }

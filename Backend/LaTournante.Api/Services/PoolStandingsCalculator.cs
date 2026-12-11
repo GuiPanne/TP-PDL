@@ -23,7 +23,7 @@ internal static class PoolStandingsCalculator
                 .ThenBy(player => player.UserId)
                 .Take(group.QualifiedPlayerCount);
 
-            qualifiers.AddRange(qualifiedPlayers.Select((player, index) => new QualifiedPlayer(index + 1, player)));
+            qualifiers.AddRange(qualifiedPlayers.Select((player, index) => new QualifiedPlayer(group.Id, index + 1, player)));
         }
 
         if (qualifiers.Count < 2)
@@ -40,6 +40,8 @@ internal static class PoolStandingsCalculator
             .ThenBy(qualifier => qualifier.Player.OriginalSeed)
             .ThenBy(qualifier => qualifier.Player.UserId)
             .ToArray();
+
+        AvoidFirstRoundRematches(seededQualifiers);
 
         return seededQualifiers
             .Select((qualifier, index) => (Seed: index + 1, qualifier.Player.UserId))
@@ -128,7 +130,61 @@ internal static class PoolStandingsCalculator
         return TournamentException.Conflict("Tous les matchs de poule doivent avoir deux adversaires distincts et un résultat valide.");
     }
 
-    private sealed record QualifiedPlayer(int GroupRank, PlayerStanding Player);
+    /// <summary>
+    /// Deux joueurs d'une même poule ne se retrouvent pas au premier tour de l'arbre quand c'est évitable :
+    /// le joueur le moins bien classé du match est échangé avec un qualifié de même rang de poule (1er, 2e…).
+    /// Les rangs de poule sont conservés : un premier de poule reste mieux placé qu'un deuxième.
+    /// </summary>
+    private static void AvoidFirstRoundRematches(QualifiedPlayer[] qualifiers)
+    {
+        var opponents = EliminationDrawBuilder.FirstRoundOpponents(qualifiers.Length);
+
+        bool IsRematch(int index) =>
+            opponents.TryGetValue(index, out var opponent) && qualifiers[opponent].GroupId == qualifiers[index].GroupId;
+
+        // Chaque échange retenu supprime une revanche sans en créer : la boucle s'arrête.
+        for (var pass = 0; pass < qualifiers.Length; pass++)
+        {
+            var rematch = Enumerable.Range(0, qualifiers.Length)
+                .Where(index => IsRematch(index) && opponents[index] < index)
+                .Select(index => (int?)index)
+                .FirstOrDefault();
+
+            if (rematch is not { } lower)
+            {
+                return;
+            }
+
+            var swapped = false;
+
+            foreach (var candidate in Enumerable.Range(0, qualifiers.Length))
+            {
+                // Un exempté (bye) garde sa place : il ne fait pas partie des échanges.
+                if (candidate == lower || candidate == opponents[lower] || !opponents.ContainsKey(candidate)
+                    || qualifiers[candidate].GroupRank != qualifiers[lower].GroupRank)
+                {
+                    continue;
+                }
+
+                (qualifiers[lower], qualifiers[candidate]) = (qualifiers[candidate], qualifiers[lower]);
+
+                if (!IsRematch(lower) && !IsRematch(candidate))
+                {
+                    swapped = true;
+                    break;
+                }
+
+                (qualifiers[lower], qualifiers[candidate]) = (qualifiers[candidate], qualifiers[lower]);
+            }
+
+            if (!swapped)
+            {
+                return;
+            }
+        }
+    }
+
+    private sealed record QualifiedPlayer(int GroupId, int GroupRank, PlayerStanding Player);
 
     private sealed class PlayerStanding(int userId, int originalSeed)
     {

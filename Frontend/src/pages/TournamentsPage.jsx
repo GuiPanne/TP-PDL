@@ -7,9 +7,11 @@ import TournamentFilters, { ALL_GAMES } from '../components/tournaments/Tourname
 import Tag from '../components/ui/Tag'
 import { useAuth } from '../hooks/useAuth'
 import { useTournaments } from '../hooks/useTournaments'
-import { matchesSearch, matchesStartDate, matchesStatus } from '../lib/tournaments'
+import { matchesDatePeriod, matchesSearch, matchesStatus } from '../lib/tournaments'
 
 const NO_TOURNAMENTS = []
+// Par défaut, la liste montre les tournois ouverts aux inscriptions (tâches 4.1 et 4.2).
+const DEFAULT_STATUS = 'open'
 
 function Notice({ title, children, role }) {
   return (
@@ -25,11 +27,11 @@ export default function TournamentsPage() {
   const { user } = useAuth()
   const [query, setQuery] = useState('')
   const [game, setGame] = useState(ALL_GAMES)
-  const [startDate, setStartDate] = useState('')
-  const [status, setStatus] = useState('')
+  const [datePeriod, setDatePeriod] = useState('')
+  const [status, setStatus] = useState(DEFAULT_STATUS)
 
   const tournaments = data ?? NO_TOURNAMENTS
-  const hasFilters = Boolean(query.trim() || game !== ALL_GAMES || startDate || status)
+  const hasFilters = Boolean(query.trim() || game !== ALL_GAMES || datePeriod || status !== DEFAULT_STATUS)
   const openTournaments = useMemo(() => tournaments.filter((t) => matchesStatus(t, 'open')), [tournaments])
   // En filtrant, le tournoi à la une redevient un résultat comme les autres.
   const featured = hasFilters ? null : openTournaments[0]
@@ -44,12 +46,12 @@ export default function TournamentsPage() {
       t !== featured &&
       (game === ALL_GAMES || t.game === game) &&
       matchesSearch(t, query) &&
-      matchesStartDate(t, startDate) &&
+      matchesDatePeriod(t, datePeriod) &&
       matchesStatus(t, status),
     ),
-    [tournaments, featured, game, query, startDate, status],
+    [tournaments, featured, game, query, datePeriod, status],
   )
-  const resultCount = hasFilters ? visible.length : tournaments.length
+  const resultCount = visible.length + (featured ? 1 : 0)
 
   return (
     <>
@@ -78,7 +80,7 @@ export default function TournamentsPage() {
         {!loading && !error && tournaments.length === 0 && (
           <Notice title="Aucun tournoi" role="status">
             Aucun tournoi n'a encore été créé.{' '}
-            {user?.isAdmin && (
+            {user && (
               <Link to="/tournois/nouveau" className="font-extrabold text-rouge-profond underline">
                 Créer un tournoi
               </Link>
@@ -91,8 +93,8 @@ export default function TournamentsPage() {
             <TournamentFilters
               query={query}
               onQueryChange={setQuery}
-              startDate={startDate}
-              onStartDateChange={setStartDate}
+              datePeriod={datePeriod}
+              onDatePeriodChange={setDatePeriod}
               status={status}
               onStatusChange={setStatus}
               games={games}
@@ -106,7 +108,7 @@ export default function TournamentsPage() {
               ))}
             </div>
 
-            {hasFilters && visible.length === 0 && (
+            {visible.length === 0 && (hasFilters || !featured) && (
               <Notice title="Aucun tournoi ne correspond" role="status">Modifie les filtres pour voir d’autres tournois.</Notice>
             )}
           </>

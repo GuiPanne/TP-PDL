@@ -1,6 +1,5 @@
-using System.Linq.Expressions;
 using LaTournante.Api.Data;
-using LaTournante.Api.Domain.Entities;
+using LaTournante.Api.Domain;
 using LaTournante.Api.DTOs.Tournaments;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,26 +7,30 @@ namespace LaTournante.Api.Services;
 
 public sealed class TournamentQueryService(AppDbContext dbContext) : ITournamentQueryService
 {
-    // Les tournois privés ne sont jamais exposés : ni dans la liste, ni par leur identifiant.
+    // La liste publique n'expose jamais les tournois privés, même à leur organisateur.
     public async Task<IReadOnlyList<TournamentDetailsResponse>> GetAllAsync(CancellationToken cancellationToken) =>
         await dbContext.Tournaments
             .AsNoTracking()
             .Where(tournament => tournament.IsPublic)
             .OrderBy(tournament => tournament.StartsAt ?? DateTime.MaxValue)
             .ThenBy(tournament => tournament.Name)
-            .Select(ToDetails)
+            .Select(TournamentDetailsProjection.ToDetails)
             .ToListAsync(cancellationToken);
 
-    public async Task<TournamentDetailsResponse?> GetPublicByIdAsync(int id, CancellationToken cancellationToken) =>
+    public async Task<TournamentDetailsResponse?> GetByIdAsync(int id, TournamentViewer viewer, CancellationToken cancellationToken) =>
         await dbContext.Tournaments
             .AsNoTracking()
-            .Where(tournament => tournament.Id == id && tournament.IsPublic)
-            .Select(ToDetails)
+            .VisibleTo(viewer)
+            .Where(tournament => tournament.Id == id)
+            .Select(TournamentDetailsProjection.ToDetails)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<TournamentPlayerResponse>?> GetPlayersAsync(int id, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<TournamentPlayerResponse>?> GetPlayersAsync(
+        int id,
+        TournamentViewer viewer,
+        CancellationToken cancellationToken)
     {
-        var exists = await dbContext.Tournaments.AnyAsync(tournament => tournament.Id == id && tournament.IsPublic, cancellationToken);
+        var exists = await dbContext.Tournaments.VisibleTo(viewer).AnyAsync(tournament => tournament.Id == id, cancellationToken);
         if (!exists)
         {
             return null;
@@ -45,20 +48,4 @@ public sealed class TournamentQueryService(AppDbContext dbContext) : ITournament
             .Select(player => new TournamentPlayerResponse(player.Id, player.Pseudo ?? string.Empty, player.Seed, player.IsGuest))
             .ToListAsync(cancellationToken);
     }
-
-    private static readonly Expression<Func<Tournament, TournamentDetailsResponse>> ToDetails =
-        tournament => new TournamentDetailsResponse(
-            tournament.Id,
-            tournament.Name,
-            tournament.Description,
-            tournament.StartsAt,
-            tournament.IsFinished,
-            tournament.PlayerCount,
-            tournament.HasGroups,
-            tournament.HasLosersBracket,
-            tournament.EndsAt,
-            tournament.Status.Label,
-            tournament.Participants.Count,
-            tournament.GameId,
-            tournament.Game != null ? tournament.Game.Name : null);
 }

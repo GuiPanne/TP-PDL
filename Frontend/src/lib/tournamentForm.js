@@ -3,7 +3,8 @@
 //   Id_Jeu (un jeu de la table Jeu, choisi dans une liste),
 //   et Id_Statut (obligatoire, mais pas saisi : un nouveau tournoi démarre « Inscriptions ouvertes ») ;
 // - Poule : nb_joueur_qualifie (un nombre de poules et de qualifiés par poule si a_poule) ;
-// - Arbre : type, déduit de l'option loser bracket.
+// - Arbre : type, déduit de l'option loser bracket ;
+// - est_public : un tournoi privé n'apparaît pas dans la liste, seuls son organisateur et les administrateurs le voient.
 
 export const NAME_MAX = 50
 export const DESCRIPTION_MAX = 100
@@ -25,6 +26,7 @@ export const INITIAL_VALUES = {
   groupCount: '4',
   qualifiedPerGroup: '2',
   hasLosersBracket: false,
+  isPublic: true,
 }
 
 /** Renvoie { champ: message } pour chaque champ invalide (objet vide = formulaire valide). */
@@ -102,6 +104,9 @@ export function getFormatLabel({ hasGroups, hasLosersBracket }) {
   return 'Élimination directe'
 }
 
+/** Libellé de la visibilité choisie. */
+export const getVisibilityLabel = (isPublic) => (isPublic ? 'Public : visible dans la liste des tournois' : 'Privé : visible seulement par toi')
+
 /** « sam. 19 déc., 20:00 » à partir d'une valeur de <input type="datetime-local">. */
 export function formatDateTime(value) {
   if (!value) return null
@@ -129,6 +134,7 @@ export function toPayload(values) {
     groupCount: values.hasGroups ? Number(values.groupCount) : null,
     qualifiedPerGroup: values.hasGroups ? Number(values.qualifiedPerGroup) : null,
     hasLosersBracket: values.hasLosersBracket,
+    isPublic: values.isPublic,
     qualifierCount: bracket.qualifiers,
     bracketSize: bracket.bracketSize,
     byeCount: bracket.byes,

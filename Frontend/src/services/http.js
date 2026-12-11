@@ -18,7 +18,7 @@ export function setUnauthorizedHandler(handler) {
 // Messages par défaut quand l'API ne renvoie pas de corps (les refus d'authentification, par exemple).
 const DEFAULT_MESSAGES = {
   401: 'Connecte-toi pour continuer.',
-  403: 'Cette action est réservée aux administrateurs.',
+  403: "Cette action est réservée à l'organisateur du tournoi.",
 }
 
 /** `status` : code HTTP (0 si le serveur est injoignable). `fieldErrors` : { champ: [messages] } d'un 400 de validation. */

@@ -28,7 +28,7 @@
 //   }
 //   404 si le tournoi n'existe pas.
 //
-// POST /api/matches/{matchId}/result      (administrateur) body { "winnerUserId": 1 } ; 204 ou 200.
+// POST /api/matches/{matchId}/result      (organisateur du tournoi ou administrateur) body { "winnerUserId": 1 } ; 204 ou 200.
 //   400 si le match n'est pas prêt (il manque un joueur) ou déjà joué.
 //
 // Après chaque action, le front relit la liste des matchs : le back a pu faire avancer d'autres matchs.

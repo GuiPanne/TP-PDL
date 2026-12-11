@@ -29,6 +29,29 @@ export function toTournament(dto) {
     location: dto.location ?? null,
     registered: dto.registeredCount ?? null,
     registrationDeadline: parseApiDate(dto.registrationClosesAt),
+    isPublic: dto.isPublic ?? true,
+    organizerId: dto.organizerId ?? null,
+  }
+}
+
+/**
+ * Ligne de GET /api/tournaments/user/{id}, au format de la page « Mes tournois » :
+ * { id, tournamentId, name, game, date, playerCount, seed, finalRank, status, isRunning }.
+ * status : 'finished' (terminé) ou 'upcoming' (à venir ou en cours).
+ */
+export function toHistoryEntry(dto) {
+  const isFinished = dto.isFinished || dto.status?.trim().toLowerCase() === 'terminé'
+  return {
+    id: dto.id,
+    tournamentId: dto.id,
+    name: dto.name,
+    game: dto.game ?? null,
+    date: dto.startsAt ? parseApiDate(dto.startsAt).toISOString() : null,
+    playerCount: dto.playerCount,
+    seed: dto.seed ?? null,
+    finalRank: dto.finalRank ?? null,
+    status: isFinished ? 'finished' : 'upcoming',
+    isRunning: !isFinished && dto.status?.trim().toLowerCase() === 'en cours',
   }
 }
 
@@ -46,6 +69,7 @@ export function toCreateRequest(payload) {
     groupCount: payload.groupCount,
     qualifiedPerGroup: payload.qualifiedPerGroup,
     hasLosersBracket: payload.hasLosersBracket,
+    isPublic: payload.isPublic,
     // Le serveur recalcule qualifiers, taille d'arbre, byes et types d'arbre.
     statusLabel: payload.statusLabel,
   }

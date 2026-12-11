@@ -11,6 +11,7 @@ public sealed class TournamentCreationService(
 {
     public async Task<CreatedTournamentResponse> CreateAsync(
         CreateTournamentRequest request,
+        int organizerId,
         CancellationToken cancellationToken)
     {
         var validator = new TournamentCreationValidator();
@@ -22,6 +23,7 @@ public sealed class TournamentCreationService(
         var game = await LoadGameAsync(request.GameId!.Value, cancellationToken);
 
         var tournament = CreateTournament(request, initialStatus, game);
+        tournament.OrganizerId = organizerId;
         AddGroups(tournament, request);
         AddBrackets(tournament);
 
