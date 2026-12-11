@@ -35,10 +35,22 @@ INSERT INTO Utilisateur (Id_Utilisateur, email, pseudo, hash_password, est_invit
 (23, 'wendy@esport.com', 'Wendy_P', '$2b$12$e3hv...hash23', FALSE),
 (24, 'zlatan@esport.com', 'Zlatan_I', '$2b$12$e3hv...hash24', FALSE);
 
+-- Jeux proposés à la création d'un tournoi
+INSERT INTO Jeu (Id_Jeu, nom) VALUES 
+(1, 'Super Smash Bros. Ultimate'),
+(2, 'Street Fighter II'),
+(3, 'Street Fighter 6'),
+(4, 'Tekken 8'),
+(5, 'Overwatch 2'),
+(6, 'League of Legends'),
+(7, 'Valorant'),
+(8, 'Rocket League'),
+(9, 'Mario Kart 8 Deluxe');
+
 -- Tournois
-INSERT INTO Tournoi (Id_Tournoi, nom, description, date_deb, est_fini, nb_joueurs, a_poule, a_loser_bracket, date_fin, Id_Statut, categorie, jeu, lieu, date_cloture_inscriptions) VALUES 
-(1, 'La Tournante - Mega Smash Cup', 'Grand tournoi officiel de rentrée avec 24 participants, phases de poules et double élimination.', '2026-06-10 13:00:00', FALSE, 24, TRUE, TRUE, '2026-06-10 23:00:00', 2, 'E-Sport / Compétitif', 'Super Smash Bros', 'Salle E-sport Arena, Lyon', '2026-06-05 23:59:00'),
-(2, 'Retro Gaming Cup #1', 'Tournoi de lancement rétro-gaming (Terminé)', '2026-04-01 10:00:00', TRUE, 8, FALSE, FALSE, '2026-04-01 18:00:00', 3, 'Loisir / Rétro', 'Street Fighter II', 'En ligne (Discord)', '2026-03-25 23:59:00');
+INSERT INTO Tournoi (Id_Tournoi, nom, description, date_deb, est_fini, nb_joueurs, a_poule, a_loser_bracket, date_fin, Id_Statut, Id_Jeu, lieu, date_cloture_inscriptions) VALUES 
+(1, 'La Tournante - Mega Smash Cup', 'Grand tournoi officiel de rentrée avec 24 participants, phases de poules et double élimination.', '2026-06-10 13:00:00', FALSE, 24, TRUE, TRUE, '2026-06-10 23:00:00', 2, 1, 'Salle E-sport Arena, Lyon', '2026-06-05 23:59:00'),
+(2, 'Retro Gaming Cup #1', 'Tournoi de lancement rétro-gaming (Terminé)', '2026-04-01 10:00:00', TRUE, 8, FALSE, FALSE, '2026-04-01 18:00:00', 3, 2, 'En ligne (Discord)', '2026-03-25 23:59:00');
 
 -- Poules (4 poules de 6 joueurs pour le Tournoi 1)
 INSERT INTO Poule (Id_Poule, nom, nb_joueur_qualifie, Id_Tournoi) VALUES 
@@ -113,6 +125,7 @@ INSERT INTO PERDANT_VERS (Id_combat, slot_cible, Id_combat_1) VALUES
 -- ==========================================
 SELECT setval('statut_id_statut_seq', (SELECT MAX(Id_Statut) FROM Statut));
 SELECT setval('utilisateur_id_utilisateur_seq', (SELECT MAX(Id_Utilisateur) FROM Utilisateur));
+SELECT setval('jeu_id_jeu_seq', (SELECT MAX(Id_Jeu) FROM Jeu));
 SELECT setval('tournoi_id_tournoi_seq', (SELECT MAX(Id_Tournoi) FROM Tournoi));
 SELECT setval('poule_id_poule_seq', (SELECT MAX(Id_Poule) FROM Poule));
 SELECT setval('arbre_id_arbre_seq', (SELECT MAX(Id_Arbre) FROM Arbre));

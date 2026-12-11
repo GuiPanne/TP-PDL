@@ -29,7 +29,7 @@ export default function TournamentHero({ tournament: t, status }) {
 
         <div className="relative flex min-w-0 flex-[1_1_480px] flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2.5">
-            {t.category && <Tag tone="verre" className="px-4 py-[7px] text-lg">{t.category}</Tag>}
+            {t.game && <Tag tone="verre" className="px-4 py-[7px] text-lg">{t.game}</Tag>}
             <StatusBadge status={status} label={STATUS_LABELS[status]} pulse={status === 'open'} />
           </div>
 

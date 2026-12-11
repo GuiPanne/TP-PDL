@@ -42,6 +42,8 @@ public sealed class UserTournamentService(AppDbContext dbContext) : IUserTournam
                 tournament.HasLosersBracket,
                 tournament.EndsAt,
                 tournament.Status.Label,
-                tournament.Participants.Count))
+                tournament.Participants.Count,
+                tournament.GameId,
+                tournament.Game != null ? tournament.Game.Name : null))
             .ToListAsync(cancellationToken);
 }

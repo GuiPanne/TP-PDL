@@ -22,6 +22,7 @@ public sealed class TournamentCreationEndpointTests
         ["startsAt"] = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-ddTHH:mm"),
         ["endsAt"] = null,
         ["playerCount"] = count,
+        ["gameId"] = TournamentApi.GameId,
         ["hasGroups"] = groups,
         ["groupCount"] = groups ? 3 : null,
         ["qualifiedPerGroup"] = groups ? 2 : null,
@@ -68,6 +69,24 @@ public sealed class TournamentCreationEndpointTests
         Assert.Contains(all!, x => x.Id == result.Id && x.Status == "Inscriptions ouvertes");
     }
 
+    [Fact]
+    public async Task Post_LinksTheChosenGame_AndListAndDetailsExposeIt()
+    {
+        using var api = new TournamentApi();
+        using var client = api.AdminClient();
+        var result = await Create(client, Payload());
+
+        Assert.Equal(TournamentApi.GameId, result.GameId);
+        Assert.Equal(TournamentApi.GameName, result.Game);
+
+        var details = await client.GetFromJsonAsync<TournamentDetailsResponse>($"/api/tournaments/{result.Id}");
+        Assert.Equal(TournamentApi.GameId, details!.GameId);
+        Assert.Equal(TournamentApi.GameName, details.Game);
+
+        var all = await client.GetFromJsonAsync<List<TournamentDetailsResponse>>("/api/tournaments");
+        Assert.Contains(all!, x => x.Id == result.Id && x.Game == TournamentApi.GameName);
+    }
+
     [Theory]
     [InlineData("blank-name")]
     [InlineData("long-name")]
@@ -87,6 +106,8 @@ public sealed class TournamentCreationEndpointTests
     [InlineData("duplicate")]
     [InlineData("unknown-player")]
     [InlineData("wrong-status")]
+    [InlineData("missing-game")]
+    [InlineData("unknown-game")]
     public async Task Post_InvalidInputReturns400WithoutPartialCreation(string problem)
     {
         using var api = new TournamentApi();
@@ -112,6 +133,8 @@ public sealed class TournamentCreationEndpointTests
             case "duplicate": payload["playerIds"] = new[] { 1, 1 }; break;
             case "unknown-player": payload["playerIds"] = new[] { 1, 999 }; break;
             case "wrong-status": payload["statusLabel"] = "Terminé"; break;
+            case "missing-game": payload.Remove("gameId"); break;
+            case "unknown-game": payload["gameId"] = 999; break;
         }
         using var response = await client.PostAsJsonAsync("/api/tournaments", payload);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

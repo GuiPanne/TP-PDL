@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import FeaturedTournament from '../components/tournaments/FeaturedTournament'
 import Ticker from '../components/tournaments/Ticker'
 import TournamentCard from '../components/tournaments/TournamentCard'
-import TournamentFilters from '../components/tournaments/TournamentFilters'
+import TournamentFilters, { ALL_GAMES } from '../components/tournaments/TournamentFilters'
 import Tag from '../components/ui/Tag'
 import { useAuth } from '../hooks/useAuth'
 import { useTournaments } from '../hooks/useTournaments'
@@ -24,26 +24,30 @@ export default function TournamentsPage() {
   const { data, loading, error } = useTournaments()
   const { user } = useAuth()
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('Toutes')
+  const [game, setGame] = useState(ALL_GAMES)
   const [startDate, setStartDate] = useState('')
   const [status, setStatus] = useState('')
 
   const tournaments = data ?? NO_TOURNAMENTS
-  const hasFilters = Boolean(query.trim() || category !== 'Toutes' || startDate || status)
+  const hasFilters = Boolean(query.trim() || game !== ALL_GAMES || startDate || status)
   const openTournaments = useMemo(() => tournaments.filter((t) => matchesStatus(t, 'open')), [tournaments])
   // En filtrant, le tournoi à la une redevient un résultat comme les autres.
   const featured = hasFilters ? null : openTournaments[0]
-  const categories = useMemo(() => [...new Set(tournaments.map((t) => t.category).filter(Boolean))], [tournaments])
+  // Seuls les jeux qui ont au moins un tournoi sont proposés comme filtre.
+  const games = useMemo(
+    () => [...new Set(tournaments.map((t) => t.game).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+    [tournaments],
+  )
 
   const visible = useMemo(
     () => tournaments.filter((t) =>
       t !== featured &&
-      (category === 'Toutes' || t.category === category) &&
+      (game === ALL_GAMES || t.game === game) &&
       matchesSearch(t, query) &&
       matchesStartDate(t, startDate) &&
       matchesStatus(t, status),
     ),
-    [tournaments, featured, category, query, startDate, status],
+    [tournaments, featured, game, query, startDate, status],
   )
   const resultCount = hasFilters ? visible.length : tournaments.length
 
@@ -91,9 +95,9 @@ export default function TournamentsPage() {
               onStartDateChange={setStartDate}
               status={status}
               onStatusChange={setStatus}
-              categories={categories}
-              category={category}
-              onCategoryChange={setCategory}
+              games={games}
+              game={game}
+              onGameChange={setGame}
             />
 
             <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-x-[30px] gap-y-[34px] pr-2">

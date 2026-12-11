@@ -12,12 +12,13 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
       # Scripts d'initialisation, exécutés dans l'ordre alphabétique et uniquement à la première création du volume :
-      # schéma, jeu de démonstration, puis ajouts des tâches 7.2 et 1.2 (préfixe Update_).
+      # schéma, jeu de démonstration, puis ajouts des tâches 7.2, 1.2 et jeux (préfixe Update_).
       # Montés fichier par fichier : monter un fichier dans un dossier monté laisserait un fichier vide dans le dépôt.
       - ../BDD/Create_BDD.sql:/docker-entrypoint-initdb.d/Create_BDD.sql:ro
       - ../BDD/Insert_BDD.sql:/docker-entrypoint-initdb.d/Insert_BDD.sql:ro
       - ../Backend/Sql/007_2_tournament_creation.sql:/docker-entrypoint-initdb.d/Update_007_2_tournament_creation.sql:ro
       - ../Backend/Sql/008_auth.sql:/docker-entrypoint-initdb.d/Update_008_auth.sql:ro
+      - ../Backend/Sql/009_jeux.sql:/docker-entrypoint-initdb.d/Update_009_jeux.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
