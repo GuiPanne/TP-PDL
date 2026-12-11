@@ -1,4 +1,5 @@
 using LaTournante.Api.Data;
+using LaTournante.Api.Domain.Entities;
 using LaTournante.Api.DTOs.Tournaments;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,10 +32,26 @@ public sealed class UserTournamentService(AppDbContext dbContext) : IUserTournam
                 participant.FinalRank))
             .ToListAsync(cancellationToken);
 
+    // « À venir » = pas encore lancé : ni terminé, ni en cours (les inscriptions peuvent encore être ouvertes ou closes).
+    public async Task<IReadOnlyList<TournamentDetailsResponse>> GetUpcomingForUserAsync(int userId, CancellationToken cancellationToken) =>
+        await ToResponses(
+            dbContext.TournamentParticipants
+                .AsNoTracking()
+                .Where(participant => participant.UserId == userId)
+                .Select(participant => participant.Tournament)
+                .Where(tournament =>
+                    !tournament.IsFinished
+                    && tournament.Status.Label != TournamentRules.RunningStatus
+                    && tournament.Status.Label != TournamentRules.FinishedStatus),
+            cancellationToken);
+
     public async Task<IReadOnlyList<TournamentDetailsResponse>> GetCreatedByAsync(int userId, CancellationToken cancellationToken) =>
-        await dbContext.Tournaments
-            .AsNoTracking()
-            .Where(tournament => tournament.OrganizerId == userId)
+        await ToResponses(dbContext.Tournaments.AsNoTracking().Where(tournament => tournament.OrganizerId == userId), cancellationToken);
+
+    private static async Task<IReadOnlyList<TournamentDetailsResponse>> ToResponses(
+        IQueryable<Tournament> tournaments,
+        CancellationToken cancellationToken) =>
+        await tournaments
             .OrderBy(tournament => tournament.StartsAt ?? DateTime.MaxValue)
             .ThenBy(tournament => tournament.Name)
             .Select(TournamentDetailsProjection.ToDetails)

@@ -9,4 +9,7 @@ public interface IUserTournamentService
 
     /// <summary>Tournois créés par l'utilisateur, privés compris.</summary>
     Task<IReadOnlyList<TournamentDetailsResponse>> GetCreatedByAsync(int userId, CancellationToken cancellationToken);
+
+    /// <summary>Tournois auxquels le joueur est inscrit et qui n'ont pas encore été lancés, du plus proche au plus lointain.</summary>
+    Task<IReadOnlyList<TournamentDetailsResponse>> GetUpcomingForUserAsync(int userId, CancellationToken cancellationToken);
 }
