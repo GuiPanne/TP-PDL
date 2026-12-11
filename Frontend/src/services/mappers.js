@@ -9,8 +9,8 @@ import { parseApiDate, toUtcIso } from '../lib/dates'
  * Champs toujours présents : id, title, description, startsAt, endsAt, capacity (nb_joueurs), status,
  * isFinished, hasGroups, hasLosersBracket. Sans statut dans la réponse, on considère le tournoi
  * « Inscriptions ouvertes ».
- * Champs facultatifs (null tant que l'API ne les renvoie pas) : category, game, location,
- * registered (nombre d'inscrits), registrationDeadline.
+ * Champs facultatifs (null tant que l'API ne les renvoie pas) : gameId et game (nom du jeu, table Jeu),
+ * location, registered (nombre d'inscrits), registrationDeadline.
  */
 export function toTournament(dto) {
   return {
@@ -24,7 +24,7 @@ export function toTournament(dto) {
     isFinished: dto.isFinished ?? false,
     hasGroups: dto.hasGroups ?? false,
     hasLosersBracket: dto.hasLosersBracket ?? false,
-    category: dto.category ?? null,
+    gameId: dto.gameId ?? null,
     game: dto.game ?? null,
     location: dto.location ?? null,
     registered: dto.registeredCount ?? null,
@@ -41,6 +41,7 @@ export function toCreateRequest(payload) {
     startsAt: toUtcIso(payload.startsAt),
     endsAt: toUtcIso(payload.endsAt),
     playerCount: payload.playerCount,
+    gameId: payload.gameId,
     hasGroups: payload.hasGroups,
     groupCount: payload.groupCount,
     qualifiedPerGroup: payload.qualifiedPerGroup,
@@ -58,4 +59,9 @@ export function toUser(dto) {
 /** Réponse de POST /api/auth/login ou /register : le jeton, sa date d'expiration et l'utilisateur. */
 export function toSession(dto) {
   return { token: dto.accessToken, expiresAt: dto.expiresAt, user: toUser(dto.user) }
+}
+
+/** Jeu renvoyé par GET /api/games. */
+export function toGame(dto) {
+  return { id: dto.id, name: dto.name }
 }

@@ -15,8 +15,8 @@ public class Tournament
     public int StatusId { get; set; }
     public TournamentStatus Status { get; set; } = null!;
     public ICollection<TournamentParticipant> Participants { get; set; } = [];
-    public string? Category { get; set; }
-    public string? Game { get; set; }
+    public int? GameId { get; set; }
+    public Game? Game { get; set; }
     public string? Location { get; set; }
     public DateTime? RegistrationClosesAt { get; set; }
     public ICollection<TournamentGroup> Groups { get; set; } = [];

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 /**
  * Récupère l'historique des tournois de l'utilisateur connecté (table PARTICIPER + infos du tournoi).
  * Chaque entrée a la forme attendue par la page « Mes tournois » :
- *   { id, tournamentId, name, category, date, playerCount, seed, finalRank, status }
+ *   { id, tournamentId, name, game, date, playerCount, seed, finalRank, status }
  *   - tournamentId : id utilisé dans l'adresse /tournois/:id (null → pas de lien)
  *   - date         : date ISO du tournoi
  *   - finalRank    : classement final, null tant que le tournoi n'est pas terminé

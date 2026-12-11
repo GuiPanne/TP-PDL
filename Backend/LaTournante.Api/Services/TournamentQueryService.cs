@@ -58,5 +58,7 @@ public sealed class TournamentQueryService(AppDbContext dbContext) : ITournament
             tournament.HasLosersBracket,
             tournament.EndsAt,
             tournament.Status.Label,
-            tournament.Participants.Count);
+            tournament.Participants.Count,
+            tournament.GameId,
+            tournament.Game != null ? tournament.Game.Name : null);
 }

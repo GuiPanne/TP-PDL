@@ -14,6 +14,13 @@ CREATE TABLE Utilisateur(
     PRIMARY KEY(Id_Utilisateur)
 );
 
+CREATE TABLE Jeu(
+    Id_Jeu SERIAL,
+    nom VARCHAR(100) NOT NULL,
+    PRIMARY KEY(Id_Jeu),
+    UNIQUE(nom)
+);
+
 CREATE TABLE Tournoi(
     Id_Tournoi SERIAL,
     nom VARCHAR(50),
@@ -25,12 +32,12 @@ CREATE TABLE Tournoi(
     a_loser_bracket BOOLEAN,
     date_fin TIMESTAMP,
     Id_Statut INT NOT NULL,
-    categorie VARCHAR(50),
-    jeu VARCHAR(50),
+    Id_Jeu INT,
     lieu VARCHAR(100),
     date_cloture_inscriptions TIMESTAMP,
     PRIMARY KEY(Id_Tournoi),
-    FOREIGN KEY(Id_Statut) REFERENCES Statut(Id_Statut)
+    FOREIGN KEY(Id_Statut) REFERENCES Statut(Id_Statut),
+    FOREIGN KEY(Id_Jeu) REFERENCES Jeu(Id_Jeu)
 );
 
 CREATE TABLE Poule(
