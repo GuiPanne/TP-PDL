@@ -4,8 +4,10 @@ import RequireAuth from './components/layout/RequireAuth'
 import AuthPage from './pages/AuthPage'
 import CreateTournamentPage from './pages/CreateTournamentPage'
 import HistoryPage from './pages/HistoryPage'
+import PlayerPage from './pages/PlayerPage'
 import ProfileLayout from './pages/ProfileLayout'
 import ProfilePage from './pages/ProfilePage'
+import UpcomingPage from './pages/UpcomingPage'
 import TournamentPage from './pages/TournamentPage'
 import TournamentsPage from './pages/TournamentsPage'
 
@@ -22,8 +24,10 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route path="profil" element={<ProfileLayout />}>
             <Route index element={<ProfilePage />} />
+            <Route path="a-venir" element={<UpcomingPage />} />
             <Route path="historique" element={<HistoryPage />} />
           </Route>
+          <Route path="joueurs/:id" element={<PlayerPage />} />
         </Route>
         <Route path="tournois/:id" element={<TournamentPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

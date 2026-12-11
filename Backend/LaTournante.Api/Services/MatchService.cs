@@ -276,18 +276,53 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             tournament.Status = finished;
         }
 
-        // classement_final : seuls le champion et le finaliste sont connus sans ambiguïté.
+        // classement_final : champion (1), finaliste (2), puis les autres selon le stade où ils ont été éliminés.
+        var ranks = await RankParticipantsAsync(tournament, championId, runnerUpId, cancellationToken);
         foreach (var participant in tournament.Participants)
         {
-            if (participant.UserId == championId)
+            if (ranks.TryGetValue(participant.UserId, out var rank))
             {
-                participant.FinalRank = 1;
-            }
-            else if (participant.UserId == runnerUpId)
-            {
-                participant.FinalRank = 2;
+                participant.FinalRank = rank;
             }
         }
+    }
+
+    private async Task<Dictionary<int, int>> RankParticipantsAsync(
+        Tournament tournament,
+        int championId,
+        int? runnerUpId,
+        CancellationToken cancellationToken)
+    {
+        // Le dernier match vient d'être décidé en mémoire (pas encore enregistré) : EF renvoie l'instance suivie, à jour.
+        var bracketMatches = await dbContext.Set<BracketMatch>()
+            .Where(bm => bm.Bracket.TournamentId == tournament.Id)
+            .Include(bm => bm.Match).ThenInclude(m => m.Players)
+            .ToListAsync(cancellationToken);
+        var matchIds = bracketMatches.Select(bm => bm.MatchId).ToList();
+
+        var winnerRoutes = await dbContext.Set<WinnerRoute>()
+            .Where(r => matchIds.Contains(r.SourceMatchId))
+            .Select(r => new { r.SourceMatchId, r.TargetMatchId })
+            .ToListAsync(cancellationToken);
+        var loserRoutes = await dbContext.Set<LoserRoute>()
+            .Where(r => matchIds.Contains(r.SourceMatchId))
+            .Select(r => new { r.SourceMatchId, r.TargetMatchId })
+            .ToListAsync(cancellationToken);
+        var depths = TournamentRanking.Depths(
+            matchIds,
+            winnerRoutes.Concat(loserRoutes).Select(r => (r.SourceMatchId, r.TargetMatchId)));
+
+        var eliminations = bracketMatches
+            .Select(bm => bm.Match)
+            .Where(m => m.Players.Count == 2 && WinnerSlot(m) is not null)
+            .Select(m => new EliminationMatch(m.Players.Single(p => p.Slot != WinnerSlot(m)).UserId, depths[m.Id]))
+            .ToList();
+
+        return TournamentRanking.Compute(
+            tournament.Participants.Select(p => p.UserId).ToList(),
+            championId,
+            runnerUpId,
+            eliminations);
     }
 
     private static void Decide(TournamentMatch match, int winnerSlot)

@@ -1,8 +1,9 @@
-// Calculs et libellés pour la page « Mes tournois ».
+// Calculs et libellés pour la page « Mes tournois » et le profil d'un joueur.
 
 export const HISTORY_FILTERS = [
   { value: 'all', label: 'Tous' },
   { value: 'upcoming', label: 'À venir' },
+  { value: 'ongoing', label: 'En cours' },
   { value: 'finished', label: 'Terminés' },
 ]
 
@@ -10,10 +11,10 @@ export function filterHistory(history, filter) {
   return filter === 'all' ? history : history.filter((entry) => entry.status === filter)
 }
 
-/** Chiffres du haut de page, calculés sur les tournois terminés. */
+/** Chiffres du haut de page, calculés sur les tournois terminés (ceux dont la place est connue comptent pour le classement). */
 export function getHistoryStats(history) {
   const finished = history.filter((entry) => entry.status === 'finished')
-  const ranks = finished.map((entry) => entry.finalRank)
+  const ranks = finished.map((entry) => entry.finalRank).filter((rank) => rank !== null)
 
   return {
     played: finished.length,
@@ -26,6 +27,6 @@ export function getHistoryStats(history) {
 /** 1 → « 1er », 3 → « 3e ». */
 export const formatRank = (rank) => (rank === 1 ? '1er' : `${rank}e`)
 
-/** « 4 juil. 2026 » */
+/** « 4 juil. 2026 », ou « Date à venir » sans date. */
 export const formatDate = (value) =>
-  new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+  value ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date à venir'
