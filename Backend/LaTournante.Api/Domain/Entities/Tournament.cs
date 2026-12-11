@@ -8,6 +8,8 @@ public class Tournament
     public DateTime? StartsAt { get; set; }
     public bool IsFinished { get; set; }
     public bool IsPublic { get; set; } = true;
+    /// <summary>Compte qui a créé le tournoi : il peut le gérer (lancement, joueurs fictifs, résultats). Null pour les anciens tournois.</summary>
+    public int? OrganizerId { get; set; }
     public int PlayerCount { get; set; }
     public bool HasGroups { get; set; }
     public bool HasLosersBracket { get; set; }

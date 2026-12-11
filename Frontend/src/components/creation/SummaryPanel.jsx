@@ -1,4 +1,4 @@
-import { NEW_TOURNAMENT_STATUS, formatDateTime, getBracketInfo, getFormatLabel } from '../../lib/tournamentForm'
+import { NEW_TOURNAMENT_STATUS, formatDateTime, getBracketInfo, getFormatLabel, getVisibilityLabel } from '../../lib/tournamentForm'
 import Button from '../ui/Button'
 import Icon from '../ui/Icon'
 import Tag from '../ui/Tag'
@@ -56,6 +56,7 @@ export default function SummaryPanel({ values, formId, pending = false }) {
                   value={`${values.groupCount} poules, ${values.qualifiedPerGroup} qualifiés par poule`}
                 />
               )}
+              <Row icon="user" label="Visibilité" value={getVisibilityLabel(values.isPublic)} />
               {bracket && (
                 <Row
                   icon="format"

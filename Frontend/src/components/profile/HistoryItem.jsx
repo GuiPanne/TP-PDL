@@ -10,7 +10,15 @@ function RankBadge({ entry }) {
   if (entry.status === 'upcoming') {
     return (
       <span className="disp cut-s inline-flex h-[72px] w-[84px] flex-none items-center justify-center bg-sarcelle-pale text-lg whitespace-nowrap leading-none font-black text-sarcelle-fonce">
-        À venir
+        {entry.isRunning ? 'En cours' : 'À venir'}
+      </span>
+    )
+  }
+
+  if (entry.finalRank === null) {
+    return (
+      <span className="disp cut-s inline-flex h-[72px] w-[84px] flex-none items-center justify-center bg-sable text-lg whitespace-nowrap leading-none font-black text-encre">
+        Terminé
       </span>
     )
   }
@@ -31,14 +39,16 @@ export default function HistoryItem({ entry }) {
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2">
         <h3 className="disp text-[32px] leading-none font-black break-words">{entry.name}</h3>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-semibold text-gris-texte">
-          <Tag className="px-2.5 py-0.5 text-base">{entry.category}</Tag>
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name="calendar" size={16} /> {formatDate(entry.date)}
-          </span>
+          {entry.category && <Tag className="px-2.5 py-0.5 text-base">{entry.category}</Tag>}
+          {entry.date && (
+            <span className="inline-flex items-center gap-1.5">
+              <Icon name="calendar" size={16} /> {formatDate(entry.date)}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1.5">
             <Icon name="users" size={16} /> {entry.playerCount} joueurs
           </span>
-          <span>Tête de série n° {entry.seed}</span>
+          {entry.seed !== null && <span>Tête de série n° {entry.seed}</span>}
         </div>
       </div>
 

@@ -6,5 +6,6 @@ public interface ITournamentCreationService
 {
     Task<CreatedTournamentResponse> CreateAsync(
         CreateTournamentRequest request,
+        int organizerId,
         CancellationToken cancellationToken);
 }

@@ -93,7 +93,7 @@ export function buildRunView(data) {
     champion: data.champion ?? null,
     progress: { played: played.length, total: playable.length },
     groups,
-    // Tous les matchs de poule sont joués : l'administrateur peut demander la génération du tableau.
+    // Tous les matchs de poule sont joués : l'organisateur peut demander la génération du tableau.
     groupStageDone: groups.length > 0 && groups.every((g) => g.matches.every((m) => m.state === 'played')),
     winners: columnsOf('winners'),
     losers: columnsOf('losers'),

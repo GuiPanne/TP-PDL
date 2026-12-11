@@ -145,6 +145,29 @@ export default function TournamentForm({ id, values, errors, onChange, onBlur, o
 
         <BracketNotice values={values} />
       </section>
+
+      <section aria-labelledby="titre-visibilite" className="flex flex-col gap-6">
+        <SectionTitle number="04" id="titre-visibilite">Visibilité</SectionTitle>
+
+        <div role="radiogroup" aria-label="Visibilité du tournoi" className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-5 pr-1.5">
+          <ToggleCard
+            type="radio"
+            name="visibilite"
+            title="Public"
+            text="Le tournoi apparaît dans la liste : tout le monde peut le consulter et s'y inscrire."
+            checked={values.isPublic}
+            onChange={() => onChange('isPublic', true)}
+          />
+          <ToggleCard
+            type="radio"
+            name="visibilite"
+            title="Privé"
+            text="Le tournoi n'apparaît pas dans la liste : seuls toi et les administrateurs le voient."
+            checked={!values.isPublic}
+            onChange={() => onChange('isPublic', false)}
+          />
+        </div>
+      </section>
     </form>
   )
 }

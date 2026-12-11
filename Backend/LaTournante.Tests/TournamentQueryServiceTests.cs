@@ -1,3 +1,4 @@
+using LaTournante.Api.Domain;
 using LaTournante.Api.Data;
 using LaTournante.Api.Domain.Entities;
 using LaTournante.Api.Services;
@@ -48,14 +49,14 @@ public sealed class TournamentQueryServiceTests
     }
 
     [Fact]
-    public async Task GetPublicByIdAsync_ReturnsTournamentDetails()
+    public async Task GetByIdAsync_ReturnsTournamentDetails()
     {
         var tournament = CreateTournament("Inscriptions ouvertes", DateTime.UtcNow.AddDays(1));
         tournament.Description = "Description du tournoi";
         tournament.PlayerCount = 8;
         await using var dbContext = CreateDbContext(tournament);
 
-        var result = await new TournamentQueryService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
+        var result = await new TournamentQueryService(dbContext).GetByIdAsync(tournament.Id, TournamentViewer.Anonymous, CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(tournament.Name, result.Name);
@@ -64,12 +65,12 @@ public sealed class TournamentQueryServiceTests
     }
 
     [Fact]
-    public async Task GetPublicByIdAsync_ReturnsNullForPrivateTournament()
+    public async Task GetByIdAsync_ReturnsNullForPrivateTournament()
     {
         var tournament = CreateTournament("Privé", DateTime.UtcNow.AddDays(1));
         await using var dbContext = CreateDbContext(tournament);
 
-        var result = await new TournamentQueryService(dbContext).GetPublicByIdAsync(tournament.Id, CancellationToken.None);
+        var result = await new TournamentQueryService(dbContext).GetByIdAsync(tournament.Id, TournamentViewer.Anonymous, CancellationToken.None);
 
         Assert.Null(result);
     }

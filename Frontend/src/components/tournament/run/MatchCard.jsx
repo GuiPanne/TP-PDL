@@ -41,7 +41,7 @@ function Slot({ slot, bordered }) {
 }
 
 /**
- * Un match. Si `onSelect` est donné (administrateur), un match prêt devient cliquable
+ * Un match. Si `onSelect` est donné (organisateur), un match prêt devient cliquable
  * pour désigner son vainqueur.
  */
 export default function MatchCard({ match, onSelect }) {

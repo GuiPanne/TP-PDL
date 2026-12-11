@@ -13,7 +13,8 @@ export function filterHistory(history, filter) {
 /** Chiffres du haut de page, calculés sur les tournois terminés. */
 export function getHistoryStats(history) {
   const finished = history.filter((entry) => entry.status === 'finished')
-  const ranks = finished.map((entry) => entry.finalRank)
+  // Classement final connu seulement pour le champion et le finaliste.
+  const ranks = finished.map((entry) => entry.finalRank).filter((rank) => rank !== null)
 
   return {
     played: finished.length,

@@ -1,4 +1,5 @@
 using LaTournante.Api.Data;
+using LaTournante.Api.Domain;
 using LaTournante.Api.Domain.Entities;
 using LaTournante.Api.DTOs.Matches;
 using Microsoft.EntityFrameworkCore;
@@ -11,9 +12,10 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
 
     // ---------- Lecture du déroulé ----------
 
-    public async Task<TournamentRunResponse?> GetRunAsync(int tournamentId, CancellationToken cancellationToken)
+    public async Task<TournamentRunResponse?> GetRunAsync(int tournamentId, TournamentViewer viewer, CancellationToken cancellationToken)
     {
         var tournament = await dbContext.Tournaments
+            .VisibleTo(viewer)
             .AsNoTracking()
             .AsSplitQuery()
             .Include(t => t.Status)
@@ -21,7 +23,7 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             .Include(t => t.Groups).ThenInclude(g => g.Players)
             .Include(t => t.Groups).ThenInclude(g => g.Matches).ThenInclude(m => m.Players)
             .Include(t => t.Brackets).ThenInclude(b => b.Matches).ThenInclude(bm => bm.Match).ThenInclude(m => m.Players)
-            .SingleOrDefaultAsync(t => t.Id == tournamentId && t.IsPublic, cancellationToken);
+            .SingleOrDefaultAsync(t => t.Id == tournamentId, cancellationToken);
 
         if (tournament is null)
         {
@@ -88,13 +90,15 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             groupMatches.Concat(bracketMatches).ToList());
     }
 
-    /// <summary>Classement provisoire : victoires, puis seed (les matchs se jouent sans score).</summary>
+    /// <summary>Classement provisoire : victoires, puis seed (les matchs se jouent sans score). Qualifiés : poule terminée.</summary>
     private static List<RunStandingResponse> Standings(
         TournamentGroup group,
         IReadOnlyDictionary<int, int> seeds,
         PlayerDirectory players)
     {
         var decided = group.Matches.Where(m => WinnerSlot(m) is not null).ToList();
+        // Un joueur n'est qualifié qu'une fois tous les matchs de sa poule joués.
+        var isGroupComplete = group.Matches.Count > 0 && decided.Count == group.Matches.Count;
 
         return group.Players
             .Select(gp => new
@@ -112,7 +116,7 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
                 players.IsFictional(row.UserId),
                 row.Played,
                 row.Wins,
-                Qualified: index < group.QualifiedPlayerCount))
+                Qualified: isGroupComplete && index < group.QualifiedPlayerCount))
             .ToList();
     }
 
@@ -156,11 +160,6 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             .Include(t => t.Status)
             .Include(t => t.Participants)
             .SingleAsync(t => t.Id == tournamentId, cancellationToken);
-
-        if (!tournament.IsPublic)
-        {
-            throw TournamentException.For("Id", "Match introuvable.", 404);
-        }
 
         if (tournament.IsFinished || !TournamentRules.HasStatus(tournament, TournamentRules.RunningStatus))
         {

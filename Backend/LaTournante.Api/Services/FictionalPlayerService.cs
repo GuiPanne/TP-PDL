@@ -1,4 +1,5 @@
 using LaTournante.Api.Data;
+using LaTournante.Api.Domain;
 using LaTournante.Api.Domain.Entities;
 using LaTournante.Api.DTOs.Tournaments;
 using Microsoft.EntityFrameworkCore;
@@ -61,7 +62,7 @@ public sealed class FictionalPlayerService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return (await queryService.GetPlayersAsync(tournamentId, cancellationToken))!;
+        return (await queryService.GetPlayersAsync(tournamentId, TournamentViewer.System, cancellationToken))!;
     }
 
     public const int MaxSuggestions = 512;
@@ -137,7 +138,7 @@ public sealed class FictionalPlayerService(
         await dbContext.Tournaments
             .Include(t => t.Status)
             .Include(t => t.Participants)
-            .SingleOrDefaultAsync(t => t.Id == tournamentId && t.IsPublic, cancellationToken)
+            .SingleOrDefaultAsync(t => t.Id == tournamentId, cancellationToken)
         ?? throw TournamentException.For("Id", "Tournoi introuvable.", 404);
 
     /// <summary>Pseudos sans espaces autour, valides et distincts entre eux. Les erreurs visent « Pseudos[i] ».</summary>

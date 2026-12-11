@@ -29,10 +29,10 @@ function Champion({ champion }) {
 
 /**
  * Déroulé du tournoi : poules, tableau et loser bracket, tels que le backend les renvoie.
- * L'administrateur lance le tournoi, génère le tableau après les poules, puis clique sur un match prêt
+ * L'organisateur (ou un administrateur) lance le tournoi, génère le tableau après les poules, puis clique sur un match prêt
  * pour désigner son vainqueur.
  */
-export default function RunSection({ tournament, run, isAdmin }) {
+export default function RunSection({ tournament, run, canManage }) {
   const { view, loadState, error, pending, actionError, clearActionError, start, generateBracket, setWinner } = run
   const [selectedId, setSelectedId] = useState(null)
   const [confirmingStart, setConfirmingStart] = useState(false)
@@ -42,8 +42,8 @@ export default function RunSection({ tournament, run, isAdmin }) {
   const isFull = tournament.registered === null || tournament.registered >= tournament.capacity
   const status = getStatus(tournament)
   const selected = selectedId === null ? null : (view?.matchesById.get(selectedId) ?? null)
-  const canPick = isAdmin && started && !view?.finished
-  const canGenerateBracket = isAdmin && view?.groupStageDone && view.winners.length === 0 && !view.finished
+  const canPick = canManage && started && !view?.finished
+  const canGenerateBracket = canManage && view?.groupStageDone && view.winners.length === 0 && !view.finished
 
   const closeDialogs = () => {
     setSelectedId(null)
@@ -69,7 +69,7 @@ export default function RunSection({ tournament, run, isAdmin }) {
           <p className="max-w-[560px] text-lg leading-[1.65] font-medium text-gris-texte">
             Le tournoi n'a pas encore commencé. Les poules et le tableau apparaîtront ici dès son lancement.
           </p>
-          {isAdmin && (
+          {canManage && (
             <>
               <Button
                 type="button"
@@ -108,7 +108,7 @@ export default function RunSection({ tournament, run, isAdmin }) {
             />
             {canPick && (
               <p className="text-sm font-semibold text-gris-texte">
-                Administrateur : clique sur un match « À jouer » pour désigner son vainqueur.
+                Organisateur : clique sur un match « À jouer » pour désigner son vainqueur.
               </p>
             )}
           </div>

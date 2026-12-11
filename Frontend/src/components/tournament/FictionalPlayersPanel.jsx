@@ -28,7 +28,7 @@ function readErrors(error) {
 const lower = (names) => new Set(names.map((name) => name.trim().toLowerCase()))
 
 /**
- * Démonstration (administrateur) : remplit les places libres avec des joueurs fictifs.
+ * Démonstration (organisateur) : remplit les places libres avec des joueurs fictifs.
  * Les pseudos sont proposés par le serveur, libres sur tout le site, et modifiables avant l'ajout.
  * `onAdded` est appelé une fois les joueurs inscrits.
  */
