@@ -1,24 +1,25 @@
-import { getUserHistory } from '../services/tournamentService'
-import { useApiResource } from './useApiResource'
 import { useAuth } from './useAuth'
+import { usePlayerProfile } from './usePlayerProfile'
 
 /**
- * Tournois du compte connecté (table PARTICIPER + infos du tournoi), au format de la page « Mes tournois »
- * (voir toHistoryEntry dans services/mappers.js).
- * { history, isLoading, error, reload } : `error` est le message à afficher, null sinon.
+ * Historique des tournois de l'utilisateur connecté (GET /api/users/{id}/profile).
+ * Chaque entrée a la forme attendue par la page « Mes tournois » :
+ *   { id, tournamentId, name, category, date, playerCount, seed, finalRank, status }
+ *   - tournamentId : id utilisé dans l'adresse /tournois/:id
+ *   - category, date, seed : null si inconnus
+ *   - finalRank    : classement final, null tant que le tournoi n'est pas terminé
+ *   - status       : 'upcoming' (à venir), 'ongoing' (en cours) ou 'finished' (terminé)
+ *
+ * { history, isLoading, error, reload } : `error` est un message à afficher, ou null.
  */
 export function useUserHistory() {
   const { user } = useAuth()
-  const userId = user?.id ?? null
-  const { data, loading, error, reload } = useApiResource(
-    (signal) => (userId === null ? Promise.resolve([]) : getUserHistory(userId, signal)),
-    userId,
-  )
+  const { data, loading, error, reload } = usePlayerProfile(user.id)
 
   return {
-    history: data ?? [],
+    history: data?.history ?? [],
     isLoading: loading && !data,
-    error: error ? "Impossible de charger ton historique." : null,
+    error: error ? error.message : null,
     reload,
   }
 }

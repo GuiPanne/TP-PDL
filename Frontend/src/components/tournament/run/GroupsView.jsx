@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import FictionalBadge from '../../ui/FictionalBadge'
 import MatchCard from './MatchCard'
 import Tag from '../../ui/Tag'
@@ -18,7 +19,13 @@ function Standings({ standings }) {
           <tr key={row.userId} className={row.qualified ? 'bg-sarcelle-pale' : ''}>
             <td className="py-2 pl-1 font-extrabold">{i + 1}</td>
             <td className="py-2 font-extrabold">
-              {row.pseudo}
+              {row.isFictional ? (
+                row.pseudo
+              ) : (
+                <Link to={`/joueurs/${row.userId}`} title={`Voir le profil de ${row.pseudo}`} className="hover:underline">
+                  {row.pseudo}
+                </Link>
+              )}
               {row.isFictional && <FictionalBadge className="ml-2" />}
               {row.qualified && <span className="ml-2 text-xs font-extrabold text-sarcelle-fonce uppercase">Qualifié</span>}
             </td>
