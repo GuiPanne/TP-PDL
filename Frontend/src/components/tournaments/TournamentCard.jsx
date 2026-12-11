@@ -8,7 +8,8 @@ import StatusBadge from '../ui/StatusBadge'
 // Texte du bas de carte selon le statut (par défaut : « Rejoindre »).
 const CALL_TO_ACTION = { full: 'Complet', running: 'Suivre', finished: 'Résultats' }
 
-export default function TournamentCard({ tournament: t }) {
+/** `callToAction` remplace le texte du bas de carte (ex. quand l'utilisateur est déjà inscrit). */
+export default function TournamentCard({ tournament: t, callToAction }) {
   const status = getStatus(t)
   const placesLeft = getPlacesLeft(t)
 
@@ -62,7 +63,7 @@ export default function TournamentCard({ tournament: t }) {
             </div>
 
             <div className="flex items-center gap-[18px] border-t-2 border-sable pt-4">
-              <span className="disp text-[30px] leading-none font-black">{CALL_TO_ACTION[status] ?? 'Rejoindre'}</span>
+              <span className="disp text-[30px] leading-none font-black">{callToAction ?? CALL_TO_ACTION[status] ?? 'Rejoindre'}</span>
               <span className="cut-s ml-auto inline-flex h-12 w-[58px] items-center justify-center bg-rouge text-white transition duration-300 group-hover:translate-x-2 group-hover:bg-encre">
                 <Icon name="arrowRight" size={24} strokeWidth={3} />
               </span>

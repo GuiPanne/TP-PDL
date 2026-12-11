@@ -150,6 +150,21 @@ public sealed class TournamentsController(
         return players is null ? NotFound() : Ok(players);
     }
 
+    /// <summary>Tournois à venir du joueur connecté (il est identifié par son jeton, jamais par l'URL).</summary>
+    [HttpGet("me/upcoming")]
+    [Authorize]
+    [ProducesResponseType<IReadOnlyList<TournamentDetailsResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<TournamentDetailsResponse>>> GetMyUpcoming(CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await userTournamentService.GetUpcomingForUserAsync(userId, cancellationToken));
+    }
+
     [HttpGet("user/{userId:int}")]
     [ProducesResponseType<IReadOnlyList<TournamentDetailsResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TournamentDetailsResponse>>> GetForUser(

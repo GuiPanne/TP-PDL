@@ -3,10 +3,11 @@ import { cx } from '../../lib/cx'
 
 const TABS = [
   { to: '/profil', label: 'Mon profil', end: true },
+  { to: '/profil/a-venir', label: 'À venir', end: false },
   { to: '/profil/historique', label: 'Mes tournois', end: false },
 ]
 
-/** Deux onglets (vrais liens) pour passer du profil à l'historique. */
+/** Onglets (vrais liens) : profil, tournois à venir, historique. */
 export default function ProfileTabs() {
   return (
     <nav aria-label="Espace personnel" className="flex flex-wrap gap-2.5">
