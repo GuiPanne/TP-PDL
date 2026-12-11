@@ -9,7 +9,7 @@ const ITEM =
   'disp flex min-h-12 w-full cursor-pointer items-center gap-3 border-0 bg-transparent px-4 text-left text-xl font-extrabold text-encre transition duration-150 hover:bg-sable focus-visible:bg-sable'
 
 /**
- * Photo de profil dans la barre du haut. Au clic, ouvre un menu : profil, historique, déconnexion.
+ * Photo de profil dans la barre du haut. Au clic, ouvre un menu : profil, tournois à venir, historique, tournois créés, déconnexion.
  * Se ferme avec Échap (le focus revient sur la photo), un clic à côté, ou le choix d'une entrée.
  */
 export default function UserMenu() {
@@ -110,6 +110,9 @@ export default function UserMenu() {
                 </Link>
                 <Link to="/profil/historique" role="menuitem" onClick={close} className={ITEM}>
                   <Icon name="trophy" size={22} /> Mes tournois
+                </Link>
+                <Link to="/profil/crees" role="menuitem" onClick={close} className={ITEM}>
+                  <Icon name="format" size={22} /> Mes tournois créés
                 </Link>
               </div>
 

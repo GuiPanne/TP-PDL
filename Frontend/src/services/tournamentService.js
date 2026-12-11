@@ -33,6 +33,12 @@ export async function getMyUpcomingTournaments(signal) {
   return tournaments.map(toTournament)
 }
 
+/** Tournois créés par le compte connecté, privés et terminés compris. */
+export async function getMyCreatedTournaments(signal) {
+  const tournaments = await request('/api/tournaments/created', { signal })
+  return tournaments.map(toTournament)
+}
+
 export async function getTournament(id, signal) {
   return toTournament(await request(`/api/tournaments/${id}`, { signal }))
 }
