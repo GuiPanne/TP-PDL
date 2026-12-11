@@ -1,5 +1,4 @@
 using LaTournante.Api.Data;
-using LaTournante.Api.Domain;
 using LaTournante.Api.Domain.Entities;
 using LaTournante.Api.DTOs.Matches;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +11,9 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
 
     // ---------- Lecture du déroulé ----------
 
-    public async Task<TournamentRunResponse?> GetRunAsync(int tournamentId, TournamentViewer viewer, CancellationToken cancellationToken)
+    public async Task<TournamentRunResponse?> GetRunAsync(int tournamentId, CancellationToken cancellationToken)
     {
         var tournament = await dbContext.Tournaments
-            .VisibleTo(viewer)
             .AsNoTracking()
             .AsSplitQuery()
             .Include(t => t.Status)
@@ -23,7 +21,7 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             .Include(t => t.Groups).ThenInclude(g => g.Players)
             .Include(t => t.Groups).ThenInclude(g => g.Matches).ThenInclude(m => m.Players)
             .Include(t => t.Brackets).ThenInclude(b => b.Matches).ThenInclude(bm => bm.Match).ThenInclude(m => m.Players)
-            .SingleOrDefaultAsync(t => t.Id == tournamentId, cancellationToken);
+            .SingleOrDefaultAsync(t => t.Id == tournamentId && t.IsPublic, cancellationToken);
 
         if (tournament is null)
         {
@@ -90,15 +88,13 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             groupMatches.Concat(bracketMatches).ToList());
     }
 
-    /// <summary>Classement provisoire : victoires, puis seed (les matchs se jouent sans score). Qualifiés : poule terminée.</summary>
+    /// <summary>Classement provisoire : victoires, puis seed (les matchs se jouent sans score).</summary>
     private static List<RunStandingResponse> Standings(
         TournamentGroup group,
         IReadOnlyDictionary<int, int> seeds,
         PlayerDirectory players)
     {
         var decided = group.Matches.Where(m => WinnerSlot(m) is not null).ToList();
-        // Un joueur n'est qualifié qu'une fois tous les matchs de sa poule joués.
-        var isGroupComplete = group.Matches.Count > 0 && decided.Count == group.Matches.Count;
 
         return group.Players
             .Select(gp => new
@@ -116,7 +112,7 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
                 players.IsFictional(row.UserId),
                 row.Played,
                 row.Wins,
-                Qualified: isGroupComplete && index < group.QualifiedPlayerCount))
+                Qualified: index < group.QualifiedPlayerCount))
             .ToList();
     }
 
@@ -160,6 +156,11 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             .Include(t => t.Status)
             .Include(t => t.Participants)
             .SingleAsync(t => t.Id == tournamentId, cancellationToken);
+
+        if (!tournament.IsPublic)
+        {
+            throw TournamentException.For("Id", "Match introuvable.", 404);
+        }
 
         if (tournament.IsFinished || !TournamentRules.HasStatus(tournament, TournamentRules.RunningStatus))
         {
@@ -275,18 +276,53 @@ public sealed class MatchService(AppDbContext dbContext) : IMatchService
             tournament.Status = finished;
         }
 
-        // classement_final : seuls le champion et le finaliste sont connus sans ambiguïté.
+        // classement_final : champion (1), finaliste (2), puis les autres selon le stade où ils ont été éliminés.
+        var ranks = await RankParticipantsAsync(tournament, championId, runnerUpId, cancellationToken);
         foreach (var participant in tournament.Participants)
         {
-            if (participant.UserId == championId)
+            if (ranks.TryGetValue(participant.UserId, out var rank))
             {
-                participant.FinalRank = 1;
-            }
-            else if (participant.UserId == runnerUpId)
-            {
-                participant.FinalRank = 2;
+                participant.FinalRank = rank;
             }
         }
+    }
+
+    private async Task<Dictionary<int, int>> RankParticipantsAsync(
+        Tournament tournament,
+        int championId,
+        int? runnerUpId,
+        CancellationToken cancellationToken)
+    {
+        // Le dernier match vient d'être décidé en mémoire (pas encore enregistré) : EF renvoie l'instance suivie, à jour.
+        var bracketMatches = await dbContext.Set<BracketMatch>()
+            .Where(bm => bm.Bracket.TournamentId == tournament.Id)
+            .Include(bm => bm.Match).ThenInclude(m => m.Players)
+            .ToListAsync(cancellationToken);
+        var matchIds = bracketMatches.Select(bm => bm.MatchId).ToList();
+
+        var winnerRoutes = await dbContext.Set<WinnerRoute>()
+            .Where(r => matchIds.Contains(r.SourceMatchId))
+            .Select(r => new { r.SourceMatchId, r.TargetMatchId })
+            .ToListAsync(cancellationToken);
+        var loserRoutes = await dbContext.Set<LoserRoute>()
+            .Where(r => matchIds.Contains(r.SourceMatchId))
+            .Select(r => new { r.SourceMatchId, r.TargetMatchId })
+            .ToListAsync(cancellationToken);
+        var depths = TournamentRanking.Depths(
+            matchIds,
+            winnerRoutes.Concat(loserRoutes).Select(r => (r.SourceMatchId, r.TargetMatchId)));
+
+        var eliminations = bracketMatches
+            .Select(bm => bm.Match)
+            .Where(m => m.Players.Count == 2 && WinnerSlot(m) is not null)
+            .Select(m => new EliminationMatch(m.Players.Single(p => p.Slot != WinnerSlot(m)).UserId, depths[m.Id]))
+            .ToList();
+
+        return TournamentRanking.Compute(
+            tournament.Participants.Select(p => p.UserId).ToList(),
+            championId,
+            runnerUpId,
+            eliminations);
     }
 
     private static void Decide(TournamentMatch match, int winnerSlot)
