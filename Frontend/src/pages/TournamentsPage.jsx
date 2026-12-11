@@ -7,10 +7,9 @@ import TournamentFilters from '../components/tournaments/TournamentFilters'
 import Tag from '../components/ui/Tag'
 import { useAuth } from '../hooks/useAuth'
 import { useTournaments } from '../hooks/useTournaments'
-import { getStatus, matchesSearch } from '../lib/tournaments'
+import { matchesSearch, matchesStartDate, matchesStatus } from '../lib/tournaments'
 
 const NO_TOURNAMENTS = []
-const isOpen = (t) => ['open', 'soon'].includes(getStatus(t))
 
 function Notice({ title, children, role }) {
   return (
@@ -26,18 +25,27 @@ export default function TournamentsPage() {
   const { user } = useAuth()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('Toutes')
+  const [startDate, setStartDate] = useState('')
+  const [status, setStatus] = useState('')
 
   const tournaments = data ?? NO_TOURNAMENTS
-  // À la une : le prochain tournoi encore ouvert aux inscriptions (l'API les trie par date de début).
-  const openTournaments = useMemo(() => tournaments.filter(isOpen), [tournaments])
-  const featured = openTournaments[0]
-  const others = useMemo(() => tournaments.filter((t) => t !== featured), [tournaments, featured])
-  const categories = useMemo(() => [...new Set(others.map((t) => t.category).filter(Boolean))], [others])
+  const hasFilters = Boolean(query.trim() || category !== 'Toutes' || startDate || status)
+  const openTournaments = useMemo(() => tournaments.filter((t) => matchesStatus(t, 'open')), [tournaments])
+  // En filtrant, le tournoi à la une redevient un résultat comme les autres.
+  const featured = hasFilters ? null : openTournaments[0]
+  const categories = useMemo(() => [...new Set(tournaments.map((t) => t.category).filter(Boolean))], [tournaments])
 
   const visible = useMemo(
-    () => others.filter((t) => (category === 'Toutes' || t.category === category) && matchesSearch(t, query)),
-    [others, category, query],
+    () => tournaments.filter((t) =>
+      t !== featured &&
+      (category === 'Toutes' || t.category === category) &&
+      matchesSearch(t, query) &&
+      matchesStartDate(t, startDate) &&
+      matchesStatus(t, status),
+    ),
+    [tournaments, featured, category, query, startDate, status],
   )
+  const resultCount = hasFilters ? visible.length : tournaments.length
 
   return (
     <>
@@ -56,7 +64,7 @@ export default function TournamentsPage() {
             </h2>
           </div>
           <span className="disp cut-m bg-encre px-6 py-2.5 text-2xl font-black text-white">
-            {tournaments.length} {tournaments.length > 1 ? 'tournois' : 'tournoi'}
+            {resultCount} {resultCount > 1 ? 'tournois' : 'tournoi'}
           </span>
         </div>
 
@@ -74,11 +82,15 @@ export default function TournamentsPage() {
           </Notice>
         )}
 
-        {others.length > 0 && (
+        {tournaments.length > 0 && (
           <>
             <TournamentFilters
               query={query}
               onQueryChange={setQuery}
+              startDate={startDate}
+              onStartDateChange={setStartDate}
+              status={status}
+              onStatusChange={setStatus}
               categories={categories}
               category={category}
               onCategoryChange={setCategory}
@@ -90,8 +102,8 @@ export default function TournamentsPage() {
               ))}
             </div>
 
-            {visible.length === 0 && (
-              <Notice title="Aucun tournoi ne correspond">Essaie un autre mot-clé ou une autre catégorie.</Notice>
+            {hasFilters && visible.length === 0 && (
+              <Notice title="Aucun tournoi ne correspond" role="status">Modifie les filtres pour voir d’autres tournois.</Notice>
             )}
           </>
         )}
