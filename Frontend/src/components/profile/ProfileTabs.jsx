@@ -5,9 +5,10 @@ const TABS = [
   { to: '/profil', label: 'Mon profil', end: true },
   { to: '/profil/a-venir', label: 'À venir', end: false },
   { to: '/profil/historique', label: 'Mes tournois', end: false },
+  { to: '/profil/crees', label: 'Créés', end: false },
 ]
 
-/** Onglets (vrais liens) : profil, tournois à venir, historique. */
+/** Onglets (vrais liens) : profil, tournois à venir, historique, tournois créés. */
 export default function ProfileTabs() {
   return (
     <nav aria-label="Espace personnel" className="flex flex-wrap gap-2.5">

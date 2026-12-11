@@ -5,6 +5,7 @@ import AuthPage from './pages/AuthPage'
 import CreateTournamentPage from './pages/CreateTournamentPage'
 import HistoryPage from './pages/HistoryPage'
 import PlayerPage from './pages/PlayerPage'
+import CreatedTournamentsPage from './pages/CreatedTournamentsPage'
 import ProfileLayout from './pages/ProfileLayout'
 import ProfilePage from './pages/ProfilePage'
 import UpcomingPage from './pages/UpcomingPage'
@@ -25,6 +26,7 @@ export default function App() {
           <Route path="profil" element={<ProfileLayout />}>
             <Route index element={<ProfilePage />} />
             <Route path="a-venir" element={<UpcomingPage />} />
+            <Route path="crees" element={<CreatedTournamentsPage />} />
             <Route path="historique" element={<HistoryPage />} />
           </Route>
           <Route path="joueurs/:id" element={<PlayerPage />} />
