@@ -30,7 +30,8 @@ public sealed class UserProfileService(AppDbContext dbContext) : IUserProfileSer
             {
                 p.TournamentId,
                 p.Tournament.Name,
-                p.Tournament.Category,
+                // La catégorie affichée est le jeu du tournoi (la colonne libre « categorie » a été remplacée par Jeu).
+                Category = p.Tournament.Game != null ? p.Tournament.Game.Name : null,
                 p.Tournament.StartsAt,
                 p.Tournament.PlayerCount,
                 p.Seed,
