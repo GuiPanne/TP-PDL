@@ -1,8 +1,10 @@
 // Règles du formulaire de création, alignées sur la base :
 // - Tournoi : nom VARCHAR(50), description VARCHAR(100), date_deb, date_fin, nb_joueurs, a_poule, a_loser_bracket,
+//   Id_Jeu (un jeu de la table Jeu, choisi dans une liste),
 //   et Id_Statut (obligatoire, mais pas saisi : un nouveau tournoi démarre « Inscriptions ouvertes ») ;
 // - Poule : nb_joueur_qualifie (un nombre de poules et de qualifiés par poule si a_poule) ;
-// - Arbre : type, déduit de l'option loser bracket.
+// - Arbre : type, déduit de l'option loser bracket ;
+// - est_public : un tournoi privé n'apparaît pas dans la liste, seuls son organisateur et les administrateurs le voient.
 
 export const NAME_MAX = 50
 export const DESCRIPTION_MAX = 100
@@ -16,6 +18,7 @@ export const NEW_TOURNAMENT_STATUS = 'Inscriptions ouvertes'
 export const INITIAL_VALUES = {
   name: '',
   description: '',
+  gameId: '',
   startsAt: '',
   endsAt: '',
   playerCount: '16',
@@ -23,6 +26,7 @@ export const INITIAL_VALUES = {
   groupCount: '4',
   qualifiedPerGroup: '2',
   hasLosersBracket: false,
+  isPublic: true,
 }
 
 /** Renvoie { champ: message } pour chaque champ invalide (objet vide = formulaire valide). */
@@ -32,6 +36,8 @@ export function validate(values) {
   const playerCount = Number(values.playerCount)
 
   if (!name) errors.name = 'Donne un nom au tournoi.'
+
+  if (!values.gameId) errors.gameId = 'Choisis le jeu du tournoi.'
 
   if (!values.startsAt) errors.startsAt = 'Choisis la date de début.'
   else if (new Date(values.startsAt) <= new Date()) errors.startsAt = 'La date de début doit être dans le futur.'
@@ -98,6 +104,9 @@ export function getFormatLabel({ hasGroups, hasLosersBracket }) {
   return 'Élimination directe'
 }
 
+/** Libellé de la visibilité choisie. */
+export const getVisibilityLabel = (isPublic) => (isPublic ? 'Public : visible dans la liste des tournois' : 'Privé : visible seulement par toi')
+
 /** « sam. 19 déc., 20:00 » à partir d'une valeur de <input type="datetime-local">. */
 export function formatDateTime(value) {
   if (!value) return null
@@ -117,6 +126,7 @@ export function toPayload(values) {
   return {
     name: values.name.trim(),
     description: values.description.trim() || null,
+    gameId: Number(values.gameId),
     startsAt: values.startsAt,
     endsAt: values.endsAt || null,
     playerCount: Number(values.playerCount),
@@ -124,6 +134,7 @@ export function toPayload(values) {
     groupCount: values.hasGroups ? Number(values.groupCount) : null,
     qualifiedPerGroup: values.hasGroups ? Number(values.qualifiedPerGroup) : null,
     hasLosersBracket: values.hasLosersBracket,
+    isPublic: values.isPublic,
     qualifierCount: bracket.qualifiers,
     bracketSize: bracket.bracketSize,
     byeCount: bracket.byes,

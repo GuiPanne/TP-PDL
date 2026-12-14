@@ -22,13 +22,16 @@ const FIELD_IDS = {
 }
 
 export default function RegisterForm() {
-  const { login } = useAuth()
+  const { register } = useAuth()
   const navigate = useNavigate()
-  const { values, bind, submit } = useFormState({ initialValues: INITIAL_REGISTER, validate: validateRegister })
+  const { values, bind, submit, pending, formError } = useFormState({
+    initialValues: INITIAL_REGISTER,
+    validate: validateRegister,
+  })
 
-  // Inscription factice : tant que l'API n'existe pas, on identifie directement l'administrateur.
-  const handleValid = () => {
-    login()
+  // Le compte créé est connecté directement. Pseudo ou e-mail déjà pris : l'erreur s'affiche sous le champ.
+  const handleValid = async ({ pseudo, email, password }) => {
+    await register({ pseudo: pseudo.trim(), email: email.trim(), password })
     navigate('/')
   }
 
@@ -73,9 +76,19 @@ export default function RegisterForm() {
         {...bind('confirmation')}
       />
 
-      <Button type="submit" className="h-[66px] w-full text-[28px] font-black">
-        Créer mon compte
-        <Icon name="arrowRight" size={26} strokeWidth={3} />
+      {formError && (
+        <p role="alert" className="border-2 border-rouge bg-white px-4 py-3 text-sm font-bold text-rouge-profond">
+          {formError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-[66px] w-full text-[28px] font-black disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {pending ? 'Création du compte…' : 'Créer mon compte'}
+        {!pending && <Icon name="arrowRight" size={26} strokeWidth={3} />}
       </Button>
     </form>
   )

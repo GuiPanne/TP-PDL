@@ -1,4 +1,4 @@
-import { NEW_TOURNAMENT_STATUS, formatDateTime, getBracketInfo, getFormatLabel } from '../../lib/tournamentForm'
+import { NEW_TOURNAMENT_STATUS, formatDateTime, getBracketInfo, getFormatLabel, getVisibilityLabel } from '../../lib/tournamentForm'
 import Button from '../ui/Button'
 import Icon from '../ui/Icon'
 import Tag from '../ui/Tag'
@@ -18,8 +18,9 @@ function Row({ icon, label, value }) {
 }
 
 /** Récapitulatif en direct à côté du formulaire, avec le bouton de création. */
-export default function SummaryPanel({ values, formId, pending = false }) {
+export default function SummaryPanel({ values, games = [], formId, pending = false }) {
   const players = Number(values.playerCount)
+  const game = games.find((g) => String(g.id) === values.gameId)
   const bracket = getBracketInfo(values)
 
   return (
@@ -41,6 +42,7 @@ export default function SummaryPanel({ values, formId, pending = false }) {
             </div>
 
             <div className="flex flex-col gap-2.5">
+              <Row icon="trophy" label="Jeu" value={game?.name} />
               <Row icon="calendar" label="Début" value={formatDateTime(values.startsAt)} />
               <Row icon="clock" label="Fin" value={formatDateTime(values.endsAt)} />
               <Row
@@ -56,6 +58,7 @@ export default function SummaryPanel({ values, formId, pending = false }) {
                   value={`${values.groupCount} poules, ${values.qualifiedPerGroup} qualifiés par poule`}
                 />
               )}
+              <Row icon="user" label="Visibilité" value={getVisibilityLabel(values.isPublic)} />
               {bracket && (
                 <Row
                   icon="format"

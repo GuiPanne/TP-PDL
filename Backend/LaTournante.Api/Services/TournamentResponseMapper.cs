@@ -7,7 +7,7 @@ internal static class TournamentResponseMapper
 {
     public static CreatedTournamentResponse ForCreation(
         Tournament tournament,
-        IReadOnlyDictionary<int, TournamentPlayer> knownPlayers)
+        IReadOnlyDictionary<int, User> knownPlayers)
     {
         var registeredPlayers = tournament.Participants.OrderBy(player => player.Seed).ToArray();
         var playersBySeed = registeredPlayers.ToDictionary(player => player.Seed!.Value, player => player.UserId);
@@ -42,8 +42,8 @@ internal static class TournamentResponseMapper
             StartsAt: tournament.StartsAt,
             EndsAt: tournament.EndsAt,
             RegistrationClosesAt: tournament.RegistrationClosesAt,
-            Category: tournament.Category,
-            Game: tournament.Game,
+            GameId: tournament.GameId,
+            Game: tournament.Game?.Name,
             Location: tournament.Location,
             Status: tournament.Status.Label,
             PlayerCount: tournament.PlayerCount,

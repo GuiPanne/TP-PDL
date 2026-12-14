@@ -1,42 +1,9 @@
 using LaTournante.Api.Domain.Entities;
-using LaTournante.Api.Domain;
 
 namespace LaTournante.Api.Services;
 
 internal static class PoolStandingsCalculator
 {
-    internal sealed record Standing(int UserId, int Played, int Wins, bool Qualified);
-
-    public static IReadOnlyList<Standing> ReadStandings(Tournament tournament, TournamentGroup group)
-    {
-        var originalSeeds = tournament.Participants.ToDictionary(player => player.UserId, player => player.Seed ?? int.MaxValue);
-        var standings = group.Players.ToDictionary(
-            player => player.UserId,
-            player => new PlayerStanding(player.UserId, originalSeeds.GetValueOrDefault(player.UserId, int.MaxValue)));
-        var playedPairs = new HashSet<(int, int)>();
-        var completedMatches = 0;
-
-        foreach (var match in group.Matches)
-        {
-            var players = TryReadFinishedMatch(match, standings, playedPairs);
-            if (players is null)
-            {
-                continue;
-            }
-
-            RecordFinishedMatch(match, players, standings);
-            completedMatches++;
-        }
-
-        var expectedMatches = standings.Count * (standings.Count - 1) / 2;
-        var isComplete = standings.Count >= 2 && group.Matches.Count == expectedMatches && completedMatches == expectedMatches;
-
-        return OrderStandings(standings.Values)
-            .Select((player, index) => new Standing(player.UserId, player.Games, player.Wins,
-                isComplete && index < group.QualifiedPlayerCount))
-            .ToArray();
-    }
-
     public static Dictionary<int, int> RankQualifiers(Tournament tournament)
     {
         var originalSeeds = tournament.Participants.ToDictionary(
@@ -48,9 +15,15 @@ internal static class PoolStandingsCalculator
         foreach (var group in tournament.Groups)
         {
             var standings = CalculateGroupStandings(group, originalSeeds);
-            var qualifiedPlayers = OrderStandings(standings).Take(group.QualifiedPlayerCount);
+            var qualifiedPlayers = standings
+                .OrderByDescending(player => player.Wins)
+                .ThenByDescending(player => player.ScoreDifference)
+                .ThenByDescending(player => player.PointsScored)
+                .ThenBy(player => player.OriginalSeed)
+                .ThenBy(player => player.UserId)
+                .Take(group.QualifiedPlayerCount);
 
-            qualifiers.AddRange(qualifiedPlayers.Select((player, index) => new QualifiedPlayer(index + 1, player)));
+            qualifiers.AddRange(qualifiedPlayers.Select((player, index) => new QualifiedPlayer(group.Id, index + 1, player)));
         }
 
         if (qualifiers.Count < 2)
@@ -67,6 +40,8 @@ internal static class PoolStandingsCalculator
             .ThenBy(qualifier => qualifier.Player.OriginalSeed)
             .ThenBy(qualifier => qualifier.Player.UserId)
             .ToArray();
+
+        AvoidFirstRoundRematches(seededQualifiers);
 
         return seededQualifiers
             .Select((qualifier, index) => (Seed: index + 1, qualifier.Player.UserId))
@@ -87,8 +62,12 @@ internal static class PoolStandingsCalculator
 
         foreach (var match in group.Matches)
         {
-            var players = TryReadFinishedMatch(match, standings, playedPairs) ?? throw InvalidMatch();
-            RecordFinishedMatch(match, players, standings);
+            var players = ReadFinishedMatch(match, standings, playedPairs);
+            var first = players[0];
+            var second = players[1];
+
+            standings[first.UserId].RecordGame(first.Score ?? 0, second.Score ?? 0, match.PlayerOneWon == true);
+            standings[second.UserId].RecordGame(second.Score ?? 0, first.Score ?? 0, match.PlayerTwoWon == true);
         }
 
         return standings.Values;
@@ -111,20 +90,16 @@ internal static class PoolStandingsCalculator
         }
     }
 
-    private static MatchPlayer[]? TryReadFinishedMatch(
+    private static MatchPlayer[] ReadFinishedMatch(
         TournamentMatch match,
         IReadOnlyDictionary<int, PlayerStanding> standings,
         HashSet<(int, int)> playedPairs)
     {
-        if (!MatchResultRules.WinnerSlot(match).HasValue)
-        {
-            return null;
-        }
-
         var players = match.Players.OrderBy(player => player.Slot).ToArray();
-        if (!MatchResultRules.HasTwoPlayers(players))
+
+        if (players.Length != 2 || players[0].Slot != 1 || players[1].Slot != 2)
         {
-            return null;
+            throw InvalidMatch();
         }
 
         var firstId = players[0].UserId;
@@ -132,36 +107,22 @@ internal static class PoolStandingsCalculator
 
         if (firstId == secondId || !standings.ContainsKey(firstId) || !standings.ContainsKey(secondId))
         {
-            return null;
+            throw InvalidMatch();
         }
 
         var pair = (Math.Min(firstId, secondId), Math.Max(firstId, secondId));
         if (!playedPairs.Add(pair))
         {
-            return null;
+            throw InvalidMatch();
+        }
+
+        var hasExactlyOneWinner = (match.PlayerOneWon == true) != (match.PlayerTwoWon == true);
+        if (!hasExactlyOneWinner)
+        {
+            throw InvalidMatch();
         }
 
         return players;
-    }
-
-    private static IOrderedEnumerable<PlayerStanding> OrderStandings(IEnumerable<PlayerStanding> standings)
-    {
-        return standings.OrderByDescending(player => player.Wins)
-            .ThenByDescending(player => player.ScoreDifference)
-            .ThenByDescending(player => player.PointsScored)
-            .ThenBy(player => player.OriginalSeed)
-            .ThenBy(player => player.UserId);
-    }
-
-    private static void RecordFinishedMatch(
-        TournamentMatch match,
-        IReadOnlyList<MatchPlayer> players,
-        IReadOnlyDictionary<int, PlayerStanding> standings)
-    {
-        var first = players[0];
-        var second = players[1];
-        standings[first.UserId].RecordGame(first.Score ?? 0, second.Score ?? 0, match.PlayerOneWon == true);
-        standings[second.UserId].RecordGame(second.Score ?? 0, first.Score ?? 0, match.PlayerTwoWon == true);
     }
 
     private static TournamentException InvalidMatch()
@@ -169,7 +130,61 @@ internal static class PoolStandingsCalculator
         return TournamentException.Conflict("Tous les matchs de poule doivent avoir deux adversaires distincts et un résultat valide.");
     }
 
-    private sealed record QualifiedPlayer(int GroupRank, PlayerStanding Player);
+    /// <summary>
+    /// Deux joueurs d'une même poule ne se retrouvent pas au premier tour de l'arbre quand c'est évitable :
+    /// le joueur le moins bien classé du match est échangé avec un qualifié de même rang de poule (1er, 2e…).
+    /// Les rangs de poule sont conservés : un premier de poule reste mieux placé qu'un deuxième.
+    /// </summary>
+    private static void AvoidFirstRoundRematches(QualifiedPlayer[] qualifiers)
+    {
+        var opponents = EliminationDrawBuilder.FirstRoundOpponents(qualifiers.Length);
+
+        bool IsRematch(int index) =>
+            opponents.TryGetValue(index, out var opponent) && qualifiers[opponent].GroupId == qualifiers[index].GroupId;
+
+        // Chaque échange retenu supprime une revanche sans en créer : la boucle s'arrête.
+        for (var pass = 0; pass < qualifiers.Length; pass++)
+        {
+            var rematch = Enumerable.Range(0, qualifiers.Length)
+                .Where(index => IsRematch(index) && opponents[index] < index)
+                .Select(index => (int?)index)
+                .FirstOrDefault();
+
+            if (rematch is not { } lower)
+            {
+                return;
+            }
+
+            var swapped = false;
+
+            foreach (var candidate in Enumerable.Range(0, qualifiers.Length))
+            {
+                // Un exempté (bye) garde sa place : il ne fait pas partie des échanges.
+                if (candidate == lower || candidate == opponents[lower] || !opponents.ContainsKey(candidate)
+                    || qualifiers[candidate].GroupRank != qualifiers[lower].GroupRank)
+                {
+                    continue;
+                }
+
+                (qualifiers[lower], qualifiers[candidate]) = (qualifiers[candidate], qualifiers[lower]);
+
+                if (!IsRematch(lower) && !IsRematch(candidate))
+                {
+                    swapped = true;
+                    break;
+                }
+
+                (qualifiers[lower], qualifiers[candidate]) = (qualifiers[candidate], qualifiers[lower]);
+            }
+
+            if (!swapped)
+            {
+                return;
+            }
+        }
+    }
+
+    private sealed record QualifiedPlayer(int GroupId, int GroupRank, PlayerStanding Player);
 
     private sealed class PlayerStanding(int userId, int originalSeed)
     {

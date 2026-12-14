@@ -11,6 +11,7 @@ public sealed class TournamentCreationService(
 {
     public async Task<CreatedTournamentResponse> CreateAsync(
         CreateTournamentRequest request,
+        int organizerId,
         CancellationToken cancellationToken)
     {
         var validator = new TournamentCreationValidator();
@@ -19,8 +20,10 @@ public sealed class TournamentCreationService(
         var playerIds = request.PlayerIds ?? [];
         var players = await LoadPlayersAsync(playerIds, cancellationToken);
         var initialStatus = await LoadInitialStatusAsync(request.StatusLabel, cancellationToken);
+        var game = await LoadGameAsync(request.GameId!.Value, cancellationToken);
 
-        var tournament = CreateTournament(request, initialStatus);
+        var tournament = CreateTournament(request, initialStatus, game);
+        tournament.OrganizerId = organizerId;
         AddGroups(tournament, request);
         AddBrackets(tournament);
 
@@ -32,11 +35,11 @@ public sealed class TournamentCreationService(
         return TournamentResponseMapper.ForCreation(tournament, players);
     }
 
-    private async Task<Dictionary<int, TournamentPlayer>> LoadPlayersAsync(
+    private async Task<Dictionary<int, User>> LoadPlayersAsync(
         IReadOnlyList<int> playerIds,
         CancellationToken cancellationToken)
     {
-        var players = await dbContext.Set<TournamentPlayer>()
+        var players = await dbContext.Set<User>()
             .AsNoTracking()
             .Where(player => playerIds.Contains(player.Id))
             .ToDictionaryAsync(player => player.Id, cancellationToken);
@@ -51,6 +54,20 @@ public sealed class TournamentCreationService(
         }
 
         return players;
+    }
+
+    private async Task<Game> LoadGameAsync(int gameId, CancellationToken cancellationToken)
+    {
+        var game = await dbContext.Games.FindAsync([gameId], cancellationToken);
+
+        if (game is null)
+        {
+            throw TournamentException.For(
+                nameof(CreateTournamentRequest.GameId),
+                "Ce jeu n'existe pas dans la liste des jeux.");
+        }
+
+        return game;
     }
 
     private async Task<TournamentStatus> LoadInitialStatusAsync(
@@ -76,7 +93,8 @@ public sealed class TournamentCreationService(
 
     private static Tournament CreateTournament(
         CreateTournamentRequest request,
-        TournamentStatus initialStatus)
+        TournamentStatus initialStatus,
+        Game game)
     {
         var playerIds = request.PlayerIds ?? [];
 
@@ -87,8 +105,7 @@ public sealed class TournamentCreationService(
             StartsAt = ToDatabaseTime(request.StartsAt),
             EndsAt = ToDatabaseTime(request.EndsAt),
             RegistrationClosesAt = ToDatabaseTime(request.RegistrationClosesAt),
-            Category = CleanText(request.Category),
-            Game = CleanText(request.Game),
+            Game = game,
             Location = CleanText(request.Location),
             PlayerCount = request.PlayerCount!.Value,
             HasGroups = request.HasGroups,

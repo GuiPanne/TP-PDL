@@ -9,8 +9,7 @@ namespace LaTournante.Api.Services;
 public sealed class TournamentGenerationService(
     AppDbContext dbContext,
     TournamentDrawBuilder drawBuilder,
-    TournamentMatchWriter matchWriter,
-    TournamentStore tournamentStore) : ITournamentGenerationService
+    TournamentMatchWriter matchWriter) : ITournamentGenerationService
 {
     private enum GenerationStep
     {
@@ -39,9 +38,9 @@ public sealed class TournamentGenerationService(
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        await tournamentStore.LockAsync(tournamentId, cancellationToken);
-        var tournament = await tournamentStore.FindAsync(tournamentId, cancellationToken)
-            ?? throw TournamentException.For("Id", "Tournoi introuvable.", 404);
+        // Sérialise les lancements et générations concurrents d'un même tournoi.
+        await dbContext.LockTournamentAsync(tournamentId, cancellationToken);
+        var tournament = await LoadTournamentAsync(tournamentId, cancellationToken);
 
         if (tournament.IsFinished)
         {
@@ -93,7 +92,7 @@ public sealed class TournamentGenerationService(
             ?? throw TournamentException.Conflict("Le statut 'En cours' doit être configuré en base.");
     }
 
-    public void GenerateQualifiedBracket(Tournament tournament)
+    private void GenerateQualifiedBracket(Tournament tournament)
     {
         if (!tournament.HasGroups || !HasStatus(tournament, "En cours"))
         {
@@ -154,7 +153,13 @@ public sealed class TournamentGenerationService(
         var hasInvalidSeed = players.Any(player => player.Seed is null or < 1);
         var hasDuplicateSeed = players.Select(player => player.Seed).Distinct().Count() != players.Length;
 
-        if (!isRegistrationComplete || hasInvalidSeed || hasDuplicateSeed)
+        if (!isRegistrationComplete)
+        {
+            throw TournamentException.Conflict(
+                $"Le tournoi doit être complet pour être lancé ({players.Length} / {tournament.PlayerCount} inscrits).");
+        }
+
+        if (hasInvalidSeed || hasDuplicateSeed)
         {
             throw TournamentException.Conflict(
                 "Tous les joueurs doivent être inscrits avec des seeds positifs et distincts avant le lancement.");
@@ -165,12 +170,38 @@ public sealed class TournamentGenerationService(
             .ToDictionary(player => player.Seed, player => player.UserId);
     }
 
+    private async Task<Tournament> LoadTournamentAsync(int tournamentId, CancellationToken cancellationToken)
+    {
+        return await dbContext.Tournaments
+            .AsSplitQuery()
+            .Include(tournament => tournament.Status)
+            .Include(tournament => tournament.Participants)
+            .Include(tournament => tournament.Groups).ThenInclude(group => group.Players)
+            .Include(tournament => tournament.Groups).ThenInclude(group => group.Matches).ThenInclude(match => match.Players)
+            .Include(tournament => tournament.Brackets).ThenInclude(bracket => bracket.Matches)
+                .ThenInclude(match => match.Match).ThenInclude(match => match.Players)
+            .SingleOrDefaultAsync(tournament => tournament.Id == tournamentId, cancellationToken)
+            ?? throw TournamentException.For("Id", "Tournoi introuvable.", 404);
+    }
+
     private async Task<GeneratedTournamentResponse> CreateResponseAsync(
         Tournament tournament,
         CancellationToken cancellationToken)
     {
-        var routes = await tournamentStore.LoadRoutesAsync(tournament, cancellationToken);
-        return TournamentResponseMapper.ForGeneration(tournament, routes.Winners, routes.Losers);
+        var matchIds = tournament.Brackets
+            .SelectMany(bracket => bracket.Matches)
+            .Select(match => match.MatchId)
+            .ToArray();
+
+        var winnerRoutes = await dbContext.Set<WinnerRoute>()
+            .Where(route => matchIds.Contains(route.TargetMatchId))
+            .ToListAsync(cancellationToken);
+
+        var loserRoutes = await dbContext.Set<LoserRoute>()
+            .Where(route => matchIds.Contains(route.TargetMatchId))
+            .ToListAsync(cancellationToken);
+
+        return TournamentResponseMapper.ForGeneration(tournament, winnerRoutes, loserRoutes);
     }
 
     private static bool HasStatus(Tournament tournament, string label)

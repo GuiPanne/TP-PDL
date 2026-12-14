@@ -22,6 +22,7 @@ public sealed class TournamentCreationEndpointTests
         ["startsAt"] = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-ddTHH:mm"),
         ["endsAt"] = null,
         ["playerCount"] = count,
+        ["gameId"] = TournamentApi.GameId,
         ["hasGroups"] = groups,
         ["groupCount"] = groups ? 3 : null,
         ["qualifiedPerGroup"] = groups ? 2 : null,
@@ -46,7 +47,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_AcceptsFrontContract_RecalculatesByesAndDefersMatches()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var payload = Payload(losers: true);
         var result = await Create(client, payload);
         Assert.Equal(6, result.QualifierCount);
@@ -64,8 +65,26 @@ public sealed class TournamentCreationEndpointTests
         Assert.Equal(DateTime.Parse((string)payload["startsAt"]!), tournament.StartsAt);
         Assert.Equal(17, tournament.StatusId); // Le statut est retrouvé par son libellé, jamais par une constante d'id.
         Assert.Equal(0, await db.Set<TournamentMatch>().CountAsync());
-        var open = await client.GetFromJsonAsync<List<OpenTournamentResponse>>("/api/tournaments/open");
-        Assert.Contains(open!, x => x.Id == result.Id);
+        var all = await client.GetFromJsonAsync<List<TournamentDetailsResponse>>("/api/tournaments");
+        Assert.Contains(all!, x => x.Id == result.Id && x.Status == "Inscriptions ouvertes");
+    }
+
+    [Fact]
+    public async Task Post_LinksTheChosenGame_AndListAndDetailsExposeIt()
+    {
+        using var api = new TournamentApi();
+        using var client = api.AdminClient();
+        var result = await Create(client, Payload());
+
+        Assert.Equal(TournamentApi.GameId, result.GameId);
+        Assert.Equal(TournamentApi.GameName, result.Game);
+
+        var details = await client.GetFromJsonAsync<TournamentDetailsResponse>($"/api/tournaments/{result.Id}");
+        Assert.Equal(TournamentApi.GameId, details!.GameId);
+        Assert.Equal(TournamentApi.GameName, details.Game);
+
+        var all = await client.GetFromJsonAsync<List<TournamentDetailsResponse>>("/api/tournaments");
+        Assert.Contains(all!, x => x.Id == result.Id && x.Game == TournamentApi.GameName);
     }
 
     [Theory]
@@ -87,10 +106,12 @@ public sealed class TournamentCreationEndpointTests
     [InlineData("duplicate")]
     [InlineData("unknown-player")]
     [InlineData("wrong-status")]
+    [InlineData("missing-game")]
+    [InlineData("unknown-game")]
     public async Task Post_InvalidInputReturns400WithoutPartialCreation(string problem)
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var payload = Payload();
         switch (problem)
         {
@@ -112,6 +133,8 @@ public sealed class TournamentCreationEndpointTests
             case "duplicate": payload["playerIds"] = new[] { 1, 1 }; break;
             case "unknown-player": payload["playerIds"] = new[] { 1, 999 }; break;
             case "wrong-status": payload["statusLabel"] = "Terminé"; break;
+            case "missing-game": payload.Remove("gameId"); break;
+            case "unknown-game": payload["gameId"] = 999; break;
         }
         using var response = await client.PostAsJsonAsync("/api/tournaments", payload);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -128,7 +151,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_DescriptionOf100CharactersIsAccepted()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var payload = Payload();
         payload["description"] = new string('x', 100);
         Assert.Equal(100, (await Create(client, payload)).Description!.Length);
@@ -138,7 +161,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_MissingInitialStatusReturns409()
     {
         using var api = new TournamentApi(seedStatus: false);
-        using var client = api.Client();
+        using var client = api.AdminClient();
         using var response = await client.PostAsJsonAsync("/api/tournaments", Payload());
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -147,7 +170,7 @@ public sealed class TournamentCreationEndpointTests
     public async Task Post_DatabaseFailureRollsBackTournamentGroupsAndParticipants()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         using (var scope = api.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

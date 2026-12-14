@@ -3,7 +3,7 @@ import Button from '../../ui/Button'
 import Dialog from '../../ui/Dialog'
 import ToggleCard from '../../ui/ToggleCard'
 
-/** Choix du vainqueur d'un match par l'administrateur. À monter avec `key={match.id}` pour repartir de zéro. */
+/** Choix du vainqueur d'un match par l'organisateur. À monter avec `key={match.id}` pour repartir de zéro. */
 export default function ResultDialog({ match, pending, error, onClose, onConfirm }) {
   const [winnerId, setWinnerId] = useState(null)
 

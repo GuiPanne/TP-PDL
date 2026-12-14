@@ -1,11 +1,15 @@
 import { Link } from 'react-router-dom'
-import { CATEGORY_PATTERNS, DEFAULT_PATTERN, STATUS } from '../../lib/status'
+import { STATUS, getCardPattern } from '../../lib/status'
 import { formatPlacesLeft, formatStart, getFillPercent, getPlacesLeft, getStatus } from '../../lib/tournaments'
 import Icon from '../ui/Icon'
 import ProgressBar from '../ui/ProgressBar'
 import StatusBadge from '../ui/StatusBadge'
 
-export default function TournamentCard({ tournament: t }) {
+// Texte du bas de carte selon le statut (par défaut : « Rejoindre »).
+const CALL_TO_ACTION = { full: 'Complet', running: 'Suivre', finished: 'Résultats' }
+
+/** `callToAction` remplace le texte du bas de carte (ex. quand l'utilisateur est déjà inscrit). */
+export default function TournamentCard({ tournament: t, callToAction }) {
   const status = getStatus(t)
   const placesLeft = getPlacesLeft(t)
 
@@ -17,10 +21,10 @@ export default function TournamentCard({ tournament: t }) {
     >
       <div className="cut-l h-full bg-encre p-0.5 transition-colors group-hover:bg-rouge">
         <div className="cut-l-in flex h-full flex-col bg-white">
-          <div className="relative h-[150px]" style={CATEGORY_PATTERNS[t.category] ?? DEFAULT_PATTERN}>
-            {t.category && (
+          <div className="relative h-[150px]" style={getCardPattern(t.gameId)}>
+            {t.game && (
               <span className="disp absolute top-0 left-0 bg-encre py-2 pr-[18px] pl-4 text-[19px] font-extrabold text-white">
-                {t.category}
+                {t.game}
               </span>
             )}
             <StatusBadge status={status} className="absolute top-3.5 right-[30px] text-xs tracking-wide uppercase" />
@@ -59,9 +63,7 @@ export default function TournamentCard({ tournament: t }) {
             </div>
 
             <div className="flex items-center gap-[18px] border-t-2 border-sable pt-4">
-              <span className="disp text-[30px] leading-none font-black">
-                {status === 'full' ? 'Complet' : 'Rejoindre'}
-              </span>
+              <span className="disp text-[30px] leading-none font-black">{callToAction ?? CALL_TO_ACTION[status] ?? 'Rejoindre'}</span>
               <span className="cut-s ml-auto inline-flex h-12 w-[58px] items-center justify-center bg-rouge text-white transition duration-300 group-hover:translate-x-2 group-hover:bg-encre">
                 <Icon name="arrowRight" size={24} strokeWidth={3} />
               </span>

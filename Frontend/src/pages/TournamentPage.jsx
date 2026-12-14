@@ -10,6 +10,7 @@ import Button from '../components/ui/Button'
 import { useAuth } from '../hooks/useAuth'
 import { useRegistration } from '../hooks/useRegistration'
 import { useTournament } from '../hooks/useTournament'
+import { useTournamentPlayers } from '../hooks/useTournamentPlayers'
 import { useTournamentRun } from '../hooks/useTournamentRun'
 import { getStatus, isStarted } from '../lib/tournaments'
 
@@ -28,8 +29,14 @@ function Message({ title, children }) {
 export default function TournamentPage() {
   const { id } = useParams()
   const { data: tournament, loading, error, reload } = useTournament(id)
-  const { isRegistered, register, unregister } = useRegistration()
-  const { user } = useAuth()
+  const players = useTournamentPlayers(id)
+  const { user, isAuthenticated } = useAuth()
+  // Inscription ou désinscription : le nombre d'inscrits et la liste changent.
+  const refresh = () => {
+    reload()
+    players.reload()
+  }
+  const registration = useRegistration(id, refresh)
   const run = useTournamentRun(tournament, reload)
 
   if (!tournament) {
@@ -37,6 +44,10 @@ export default function TournamentPage() {
     if (error?.status === 404) return <Message title="Tournoi introuvable" />
     return <Message title="Tournoi indisponible">{error?.message}</Message>
   }
+
+  const me = user ? (players.data?.find((player) => player.userId === user.id) ?? null) : null
+  // L'organisateur (le compte qui a créé le tournoi) et les administrateurs le gèrent.
+  const canManage = Boolean(user) && (user.isAdmin || tournament.organizerId === user.id)
 
   return (
     <>
@@ -52,15 +63,24 @@ export default function TournamentPage() {
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-[72px]">
           <SectionNav />
           <AboutSection tournament={tournament} />
-          <PlayersSection tournament={tournament} isRegistered={isRegistered} />
-          <RunSection tournament={tournament} run={run} isAdmin={Boolean(user?.isAdmin)} />
+          <PlayersSection
+            tournament={tournament}
+            players={players}
+            currentUserId={user?.id ?? null}
+            canManageFictional={canManage && !isStarted(tournament)}
+            onRosterChanged={reload}
+          />
+          <RunSection tournament={tournament} run={run} canManage={canManage} />
         </div>
 
         <RegistrationPanel
           tournament={tournament}
-          isRegistered={isRegistered}
-          onRegister={register}
-          onUnregister={unregister}
+          mySeed={me ? (me.seed ?? 0) : null}
+          isAuthenticated={isAuthenticated}
+          onRegister={registration.register}
+          onUnregister={registration.unregister}
+          pending={registration.pending}
+          error={registration.error}
           closed={isStarted(tournament)}
         />
       </div>

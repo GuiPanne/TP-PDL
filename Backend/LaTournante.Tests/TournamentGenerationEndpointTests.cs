@@ -14,7 +14,7 @@ public sealed class TournamentGenerationEndpointTests
     public async Task Start_SixPlayersPersistsResolvedByesAndAdvancesSeedsOneAndTwo()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var created = await TournamentCreationEndpointTests.Create(client,
             TournamentCreationEndpointTests.Payload(6, false, true, [1, 2, 3, 4, 5, 6]));
         using var response = await client.PostAsync($"/api/tournaments/{created.Id}/start", null);
@@ -50,7 +50,7 @@ public sealed class TournamentGenerationEndpointTests
     public async Task Start_RequiresCompleteRegistration_AndRollsBackOnWriteFailure()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var missing = await TournamentCreationEndpointTests.Create(client, TournamentCreationEndpointTests.Payload(6, false));
         using var incomplete = await client.PostAsync($"/api/tournaments/{missing.Id}/start", null);
         Assert.Equal(HttpStatusCode.Conflict, incomplete.StatusCode);
@@ -73,7 +73,7 @@ public sealed class TournamentGenerationEndpointTests
     public async Task Pools_RequireResults_ThenSeedWinnersByResultsBeforeRunnersUp()
     {
         using var api = new TournamentApi();
-        using var client = api.Client();
+        using var client = api.AdminClient();
         var created = await TournamentCreationEndpointTests.Create(client,
             TournamentCreationEndpointTests.Payload(12, true, true, Enumerable.Range(1, 12).ToArray()));
         using var start = await client.PostAsync($"/api/tournaments/{created.Id}/start", null);

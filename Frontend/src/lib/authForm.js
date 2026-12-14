@@ -7,7 +7,7 @@ export const EMAIL_MAX = 50
 export const PASSWORD_MIN = 8
 export const PASSWORD_MAX = 72 // limite de bcrypt
 
-export const INITIAL_LOGIN = { email: '', password: '' }
+export const INITIAL_LOGIN = { pseudo: '', password: '' }
 export const INITIAL_REGISTER = { pseudo: '', email: '', password: '', confirmation: '' }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -20,13 +20,14 @@ function validateEmail(email) {
   return null
 }
 
-/** Renvoie { champ: message } pour chaque champ invalide (objet vide = formulaire valide). */
+/**
+ * Renvoie { champ: message } pour chaque champ invalide (objet vide = formulaire valide).
+ * La connexion se fait par pseudo : on vérifie seulement que les champs sont remplis.
+ */
 export function validateLogin(values) {
   const errors = {}
 
-  const emailError = validateEmail(values.email)
-  if (emailError) errors.email = emailError
-
+  if (!values.pseudo.trim()) errors.pseudo = 'Indique ton pseudo.'
   if (!values.password) errors.password = 'Indique ton mot de passe.'
 
   return errors

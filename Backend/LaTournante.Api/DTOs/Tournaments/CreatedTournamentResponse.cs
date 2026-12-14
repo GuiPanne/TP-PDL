@@ -9,7 +9,7 @@ public sealed record CreatedTournamentResponse(
     DateTime? StartsAt,
     DateTime? EndsAt,
     DateTime? RegistrationClosesAt,
-    string? Category,
+    int? GameId,
     string? Game,
     string? Location,
     string Status,

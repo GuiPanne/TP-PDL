@@ -50,7 +50,7 @@ export default function AuthPage({ mode }) {
               {mode === 'connexion' ? <LoginForm key="connexion" /> : <RegisterForm key="inscription" />}
 
               <p className="border-t-2 border-sable pt-[18px] text-[13px] leading-normal font-semibold text-gris-doux">
-                Connexion factice pour l'instant : tu seras identifié·e comme administrateur.
+                Tu te connectes avec ton pseudo. La session reste ouverte quelques heures sur cet appareil.
               </p>
             </div>
           </div>

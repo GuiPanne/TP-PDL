@@ -36,6 +36,38 @@ internal sealed class EliminationDrawBuilder(int firstMatchKey)
     private static List<DrawSlot?> PlaceSeeds(IReadOnlyList<DrawSlot> entrants)
     {
         var bracketSize = TournamentBracketMath.Calculate(entrants.Count).BracketSize;
+
+        return SeedOrder(bracketSize)
+            .Select(seed => seed < entrants.Count ? entrants[seed] : null)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Adversaire de chaque tête de série au premier tour, en index de 0 à entrantCount - 1.
+    /// Une tête de série exemptée (bye) n'a pas d'adversaire et n'apparaît pas.
+    /// </summary>
+    public static Dictionary<int, int> FirstRoundOpponents(int entrantCount)
+    {
+        var bracketSize = TournamentBracketMath.Calculate(entrantCount).BracketSize;
+        var order = SeedOrder(bracketSize);
+        var opponents = new Dictionary<int, int>();
+
+        for (var index = 0; index + 1 < order.Count; index += 2)
+        {
+            var (first, second) = (order[index], order[index + 1]);
+
+            if (first < entrantCount && second < entrantCount)
+            {
+                opponents[first] = second;
+                opponents[second] = first;
+            }
+        }
+
+        return opponents;
+    }
+
+    private static List<int> SeedOrder(int bracketSize)
+    {
         var seedOrder = new List<int> { 0, 1 };
 
         while (seedOrder.Count < bracketSize)
@@ -52,9 +84,7 @@ internal sealed class EliminationDrawBuilder(int firstMatchKey)
             seedOrder = expandedOrder;
         }
 
-        return seedOrder
-            .Select(seed => seed < entrants.Count ? entrants[seed] : null)
-            .ToList();
+        return seedOrder;
     }
 
     private WinnerBracketResult BuildWinnerRounds(List<DrawSlot?> initialSlots)

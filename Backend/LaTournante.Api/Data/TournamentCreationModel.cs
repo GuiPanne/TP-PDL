@@ -9,19 +9,32 @@ internal static class TournamentCreationModel
     {
         var tournament = model.Entity<Tournament>();
         tournament.Property(x => x.IsPublic).HasColumnName("est_public");
+        tournament.Property(x => x.OrganizerId).HasColumnName("id_createur");
+        tournament.HasOne<User>().WithMany().HasForeignKey(x => x.OrganizerId).OnDelete(DeleteBehavior.Restrict);
         tournament.Property(x => x.StartsAt).HasColumnType("timestamp without time zone");
         tournament.Property(x => x.EndsAt).HasColumnType("timestamp without time zone");
-        tournament.Property(x => x.Category).HasColumnName("categorie").HasMaxLength(50);
-        tournament.Property(x => x.Game).HasColumnName("jeu").HasMaxLength(50);
+        tournament.Property(x => x.GameId).HasColumnName("id_jeu");
+        tournament.HasOne(x => x.Game).WithMany().HasForeignKey(x => x.GameId).OnDelete(DeleteBehavior.Restrict);
         tournament.Property(x => x.Location).HasColumnName("lieu").HasMaxLength(100);
         tournament.Property(x => x.RegistrationClosesAt).HasColumnName("date_cloture_inscriptions").HasColumnType("timestamp without time zone");
 
-        var user = model.Entity<TournamentPlayer>();
+        var game = model.Entity<Game>();
+        game.ToTable("jeu");
+        game.HasKey(x => x.Id);
+        game.Property(x => x.Id).HasColumnName("id_jeu");
+        game.Property(x => x.Name).HasColumnName("nom").HasMaxLength(100);
+        game.HasIndex(x => x.Name).IsUnique();
+
+        var user = model.Entity<User>();
         user.ToTable("utilisateur");
         user.HasKey(x => x.Id);
         user.Property(x => x.Id).HasColumnName("id_utilisateur");
-        user.Property(x => x.Pseudo).HasColumnName("pseudo");
-        model.Entity<TournamentParticipant>().HasOne<TournamentPlayer>().WithMany()
+        user.Property(x => x.Pseudo).HasColumnName("pseudo").HasMaxLength(50);
+        user.Property(x => x.Email).HasColumnName("email").HasMaxLength(50);
+        user.Property(x => x.PasswordHash).HasColumnName("hash_password").HasMaxLength(255);
+        user.Property(x => x.IsAdmin).HasColumnName("est_admin");
+        user.Property(x => x.IsGuest).HasColumnName("est_invite");
+        model.Entity<TournamentParticipant>().HasOne<User>().WithMany()
             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
 
         var group = model.Entity<TournamentGroup>();
@@ -39,7 +52,7 @@ internal static class TournamentCreationModel
         groupPlayer.Property(x => x.UserId).HasColumnName("id_utilisateur");
         groupPlayer.Property(x => x.GroupId).HasColumnName("id_poule");
         groupPlayer.HasOne(x => x.Group).WithMany(x => x.Players).HasForeignKey(x => x.GroupId);
-        groupPlayer.HasOne<TournamentPlayer>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        groupPlayer.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
 
         var bracket = model.Entity<TournamentBracket>();
         bracket.ToTable("arbre");
@@ -71,7 +84,7 @@ internal static class TournamentCreationModel
         matchPlayer.Property(x => x.Slot).HasColumnName("slot");
         matchPlayer.Property(x => x.Score).HasColumnName("score");
         matchPlayer.HasOne(x => x.Match).WithMany(x => x.Players).HasForeignKey(x => x.MatchId);
-        matchPlayer.HasOne<TournamentPlayer>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        matchPlayer.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
 
         var bracketMatch = model.Entity<BracketMatch>();
         bracketMatch.ToTable("dans_arbre");

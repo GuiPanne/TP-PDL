@@ -1,9 +1,16 @@
 namespace LaTournante.Api.Domain.Entities;
 
-public class TournamentPlayer
+/// <summary>Compte utilisateur (table utilisateur) : joueur d'un tournoi et, pour les connexions, titulaire d'un compte.</summary>
+public class User
 {
     public int Id { get; set; }
     public string? Pseudo { get; set; }
+    public string? Email { get; set; }
+    /// <summary>Hash bcrypt du mot de passe : jamais le mot de passe lui-même.</summary>
+    public string? PasswordHash { get; set; }
+    public bool IsAdmin { get; set; }
+    /// <summary>Joueur invité (est_invite) : il n'a pas de compte et ne peut pas se connecter.</summary>
+    public bool IsGuest { get; set; }
 }
 
 public class TournamentGroup
